@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Build Cost &amp; Compute — SE2 Electricity Price Model</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { darkMode: 'class' };</script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
+  <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div>
+        <h1 id="c-title" class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white"></h1>
+        <p id="c-subtitle" class="text-sm text-slate-500 dark:text-slate-400"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <a id="c-back" href="./index.html" class="px-3 py-2 text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition"></a>
+        <div class="inline-flex rounded-lg bg-slate-200 dark:bg-slate-900 p-1 border border-slate-300 dark:border-slate-800">
+          <button id="btn-lang-en" onclick="setLang('en')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">EN</button>
+          <button id="btn-lang-sv" onclick="setLang('sv')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SV</button>
+        </div>
+        <button id="btn-theme" onclick="toggleTheme()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></button>
+      </div>
+    </header>
+
+    <!-- KPI Summary Cards -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div id="k-ai-lbl" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        <div class="text-xl font-bold text-slate-900 dark:text-white mt-1">161–389 SEK</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">$14.77–$35.68 USD (459 turns)</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div id="k-cache-lbl" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">~1,479 SEK</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">$135.71 saved (91.1% cache hit)</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div id="k-cpu-lbl" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        <div class="text-xl font-bold text-slate-900 dark:text-white mt-1">0.38 SEK</div>
+        <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">0.27 kWh · 1 retrain = 0.03 SEK</div>
+      </div>
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div id="k-run-lbl" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        <div class="text-xl font-bold text-sky-600 dark:text-sky-400 mt-1">2.48 SEK / yr</div>
+        <div id="k-run-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></div>
+      </div>
+    </section>
+
+    <!-- Note banner -->
+    <div id="c-note" class="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 text-xs rounded-xl p-4 leading-relaxed"></div>
+
+    <!-- Section 1: AI Token Cost by Model Tier -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="s1-title" class="text-sm font-semibold text-slate-900 dark:text-white"></h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400 font-mono">9.41M new+out · 99.73M gross</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+            <tr>
+              <th class="px-3 py-2">Model Tier</th>
+              <th class="px-3 py-2 text-right">Turns</th>
+              <th class="px-3 py-2 text-right">New Input</th>
+              <th class="px-3 py-2 text-right">Cached Read</th>
+              <th class="px-3 py-2 text-right">Output</th>
+              <th class="px-3 py-2 text-right">Low Est.</th>
+              <th class="px-3 py-2 text-right">Pro Baseline</th>
+              <th class="px-3 py-2 text-right">No Cache</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800/60">
+            <tr><td class='px-3 py-2 font-mono text-slate-800 dark:text-slate-200'>gemini-4-hydrogen-medium</td><td class='px-3 py-2 text-right font-mono'>286</td><td class='px-3 py-2 text-right font-mono'>6.77M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>52.76M</td><td class='px-3 py-2 text-right font-mono'>301,760</td><td class='px-3 py-2 text-right font-mono'>$4.37 (48 SEK)</td><td class='px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-white'>$18.07 (197 SEK)</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>$77.43</td></tr><tr><td class='px-3 py-2 font-mono text-slate-800 dark:text-slate-200'>gemini-4-carbon-medium</td><td class='px-3 py-2 text-right font-mono'>122</td><td class='px-3 py-2 text-right font-mono'>1.31M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>28.63M</td><td class='px-3 py-2 text-right font-mono'>208,936</td><td class='px-3 py-2 text-right font-mono'>$7.30 (80 SEK)</td><td class='px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-white'>$13.56 (148 SEK)</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>$77.98</td></tr><tr><td class='px-3 py-2 font-mono text-slate-800 dark:text-slate-200'>gemini-4-hydrogen-tiered-xhigh</td><td class='px-3 py-2 text-right font-mono'>25</td><td class='px-3 py-2 text-right font-mono'>0.23M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>1.59M</td><td class='px-3 py-2 text-right font-mono'>76,450</td><td class='px-3 py-2 text-right font-mono'>$1.25 (14 SEK)</td><td class='px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-white'>$2.12 (23 SEK)</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>$5.69</td></tr><tr><td class='px-3 py-2 font-mono text-slate-800 dark:text-slate-200'>gemini-4-neon-medium</td><td class='px-3 py-2 text-right font-mono'>20</td><td class='px-3 py-2 text-right font-mono'>0.43M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>7.19M</td><td class='px-3 py-2 text-right font-mono'>20,104</td><td class='px-3 py-2 text-right font-mono'>$1.64 (18 SEK)</td><td class='px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-white'>$1.64 (18 SEK)</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>$9.72</td></tr><tr><td class='px-3 py-2 font-mono text-slate-800 dark:text-slate-200'>gemini-4-hydrogen-tiered-high</td><td class='px-3 py-2 text-right font-mono'>6</td><td class='px-3 py-2 text-right font-mono'>0.05M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.15M</td><td class='px-3 py-2 text-right font-mono'>13,180</td><td class='px-3 py-2 text-right font-mono'>$0.22 (2 SEK)</td><td class='px-3 py-2 text-right font-mono font-semibold text-slate-900 dark:text-white'>$0.30 (3 SEK)</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>$0.58</td></tr>
+            <tr class="bg-slate-50 dark:bg-slate-950/60 font-semibold">
+              <td class="px-3 py-2">Total</td>
+              <td class="px-3 py-2 text-right font-mono">459</td>
+              <td class="px-3 py-2 text-right font-mono">8.79M</td>
+              <td class="px-3 py-2 text-right font-mono">90.32M</td>
+              <td class="px-3 py-2 text-right font-mono">620,430</td>
+              <td class="px-3 py-2 text-right font-mono">$14.77 (161 SEK)</td>
+              <td class="px-3 py-2 text-right font-mono text-slate-900 dark:text-white">$35.68 (389 SEK)</td>
+              <td class="px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400">$171.39</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: Compute & Electricity -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="s2-title" class="text-sm font-semibold text-slate-900 dark:text-white"></h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400">AMD Ryzen 9 5950X (16C/32T) · Umeå Energi SE2 (~1.38 SEK/kWh incl. VAT)</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+            <tr>
+              <th class="px-3 py-2">Pipeline Stage</th>
+              <th class="px-3 py-2 text-right">Wall Time</th>
+              <th class="px-3 py-2 text-right">Multi-Core CPU</th>
+              <th class="px-3 py-2 text-right">Energy</th>
+              <th class="px-3 py-2 text-right">SE2 Power Cost</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800/60">
+            <tr>
+              <td class="px-3 py-2 font-medium">Full v2.0 8-fold Walk-Forward CV + Train (216 LightGBM models)</td>
+              <td class="px-3 py-2 text-right font-mono">7.2 min</td>
+              <td class="px-3 py-2 text-right font-mono">1.25 CPU-h</td>
+              <td class="px-3 py-2 text-right font-mono">0.023 kWh</td>
+              <td class="px-3 py-2 text-right font-mono">0.03 SEK</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-medium">Production Refit Only (24 final Dual-Corridor models)</td>
+              <td class="px-3 py-2 text-right font-mono">49 s</td>
+              <td class="px-3 py-2 text-right font-mono">0.15 CPU-h</td>
+              <td class="px-3 py-2 text-right font-mono">0.0026 kWh</td>
+              <td class="px-3 py-2 text-right font-mono">0.004 SEK</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-medium">Feature Engineering (103,944 rows × 294 cols Parquet)</td>
+              <td class="px-3 py-2 text-right font-mono">4.2 s</td>
+              <td class="px-3 py-2 text-right font-mono">4.8 s</td>
+              <td class="px-3 py-2 text-right font-mono">&lt;0.001 kWh</td>
+              <td class="px-3 py-2 text-right font-mono">&lt;0.01 SEK</td>
+            </tr>
+            <tr>
+              <td class="px-3 py-2 font-medium">Live Scheduled Refresh (4×/day MET Norway + ENTSO-E + JAO + NVE)</td>
+              <td class="px-3 py-2 text-right font-mono">~15 s / run</td>
+              <td class="px-3 py-2 text-right font-mono">~12 s / day</td>
+              <td class="px-3 py-2 text-right font-mono">~1.8 kWh / yr</td>
+              <td class="px-3 py-2 text-right font-mono font-semibold text-sky-600 dark:text-sky-400">2.48 SEK / yr</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Agent Breakdown -->
+    <details class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm overflow-hidden">
+      <summary id="s3-title" class="px-4 py-3 text-sm font-semibold cursor-pointer text-slate-800 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white"></summary>
+      <div class="overflow-x-auto border-t border-slate-200 dark:border-slate-800">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400">
+            <tr>
+              <th class="px-3 py-2">Agent</th>
+              <th class="px-3 py-2">Role</th>
+              <th class="px-3 py-2 text-right">Turns</th>
+              <th class="px-3 py-2 text-right">New Input</th>
+              <th class="px-3 py-2 text-right">Cached Read</th>
+              <th class="px-3 py-2 text-right">Output</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800/60">
+            <tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Main Coordinator</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Primary orchestration, coding, data analysis & deployment</td><td class='px-3 py-2 text-right font-mono'>383</td><td class='px-3 py-2 text-right font-mono'>8.26M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>87.71M</td><td class='px-3 py-2 text-right font-mono'>484,037</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 1 — SE2 Market Researcher</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Domain research on SE2 pricing, Snitt 2 & market coupling</td><td class='px-3 py-2 text-right font-mono'>5</td><td class='px-3 py-2 text-right font-mono'>0.05M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.12M</td><td class='px-3 py-2 text-right font-mono'>7,315</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 2 — Home Data Hunter</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Local workspace & InfluxDB/home data inventory</td><td class='px-3 py-2 text-right font-mono'>9</td><td class='px-3 py-2 text-right font-mono'>0.06M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.26M</td><td class='px-3 py-2 text-right font-mono'>10,290</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 3 — Hydro & Macro Collector</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>NVE hydro reservoirs, SE hydro & EUR/SEK collection</td><td class='px-3 py-2 text-right font-mono'>15</td><td class='px-3 py-2 text-right font-mono'>0.07M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.24M</td><td class='px-3 py-2 text-right font-mono'>10,956</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 4 — Weather Collector</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>6-node ERA5 historical Nordic weather collection</td><td class='px-3 py-2 text-right font-mono'>7</td><td class='px-3 py-2 text-right font-mono'>0.03M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.08M</td><td class='px-3 py-2 text-right font-mono'>5,299</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 5 — Price Collector</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Historical SE1–SE4 & DE-LU spot price collection</td><td class='px-3 py-2 text-right font-mono'>9</td><td class='px-3 py-2 text-right font-mono'>0.04M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.16M</td><td class='px-3 py-2 text-right font-mono'>12,903</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 6 — Model Concept Reviewer</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Quant architecture & leakage audit (xhigh tier)</td><td class='px-3 py-2 text-right font-mono'>10</td><td class='px-3 py-2 text-right font-mono'>0.10M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.49M</td><td class='px-3 py-2 text-right font-mono'>38,103</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 7 — Plan Reviewer</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Web dashboard & SQLite architecture review (high tier)</td><td class='px-3 py-2 text-right font-mono'>6</td><td class='px-3 py-2 text-right font-mono'>0.05M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>0.15M</td><td class='px-3 py-2 text-right font-mono'>13,180</td></tr><tr><td class='px-3 py-2 font-medium text-slate-900 dark:text-white'>Subagent 8 — Senior Plan Reviewer</td><td class='px-3 py-2 text-slate-600 dark:text-slate-300'>Security, Docker & Rust concurrency review (xhigh tier)</td><td class='px-3 py-2 text-right font-mono'>15</td><td class='px-3 py-2 text-right font-mono'>0.13M</td><td class='px-3 py-2 text-right font-mono text-slate-500 dark:text-slate-400'>1.10M</td><td class='px-3 py-2 text-right font-mono'>38,347</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+
+    <footer class="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
+      <span>Updated: 2026-12-01 14:23 UTC</span>
+      <span>100% open data (CC BY 4.0 / NLOD) · Local LightGBM + Rust · Zero ongoing AI API cost</span>
+    </footer>
+  </div>
+
+<script>
+const C_I18N = {
+  en: {
+    title: 'Cost of Building This Model',
+    subtitle: 'Metered AI development tokens, local CPU training energy, and ongoing operating cost',
+    back: '← Back to Forecast',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    kAi: 'One-Time AI Build Cost (Est.)',
+    kCache: 'Saved via Prompt Caching',
+    kCpu: 'All Local Training Power (SE2)',
+    kRun: 'Ongoing 24/7 Run Cost',
+    kRunSub: '~1.8 kWh/yr · 0 LLM tokens · free APIs',
+    note: '<strong>Methodology:</strong> Token counts are metered directly from development session logs across the main agent and 8 specialized research/review subagents. Cost ranges compare Flash+Pro mix (low) vs. Pro-equivalent frontier API pricing with standard 90% KV cache read discounts (USD/SEK ≈ 10.90). Electricity is calculated on an AMD Ryzen 9 5950X (+190W training load delta) at Umeå Energi SE2 variable rates (~1.38 SEK/kWh incl. 25% VAT).',
+    s1: '1. AI Development Token Usage & API-Equivalent Cost',
+    s2: '2. Local Compute, CPU Time & SE2 Electricity Cost',
+    s3: '3. Breakdown Across Coordinator & 8 Subagents (click to expand)',
+  },
+  sv: {
+    title: 'Kostnad för att bygga modellen',
+    subtitle: 'Uppmätt AI-tokenförbrukning, lokal träningsel (SE2) och årlig driftkostnad',
+    back: '← Tillbaka till prognosen',
+    themeLight: 'Ljust',
+    themeDark: 'Mörkt',
+    kAi: 'Engångskostnad AI-utveckling (uppsk.)',
+    kCache: 'Sparat via prompt-cache',
+    kCpu: 'All lokal träningsel (SE2)',
+    kRun: 'Löpande driftkostnad (24/7)',
+    kRunSub: '~1.8 kWh/år · 0 AI-tokens · öppna API:er',
+    note: '<strong>Metodik:</strong> Antal tokens är direkt uppmätta från utvecklingsloggarna för huvudagenten och 8 specialiserade delagenter. Kostnadsintervallet jämför Flash+Pro-mix (låg) mot Pro-motsvarande API-priser med 90% rabatt för cache-läsningar (USD/SEK ≈ 10.90). Elkostnaden är beräknad på en AMD Ryzen 9 5950X (+190W last vid träning) med Umeå Energis rörliga SE2-pris (~1.38 SEK/kWh inkl. moms).',
+    s1: '1. AI-tokenförbrukning & API-motsvarande kostnad',
+    s2: '2. Lokal beräkning, CPU-tid & elkostnad (SE2)',
+    s3: '3. Fördelning per agent & 8 delagenter (klicka för att visa)',
+  }
+};
+
+let lang = localStorage.getItem('se2_lang') || ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
+let theme = localStorage.getItem('se2_theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+function apply() {
+  const t = C_I18N[lang] || C_I18N.en;
+  document.documentElement.lang = lang;
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.getElementById('c-title').textContent = t.title;
+  document.getElementById('c-subtitle').textContent = t.subtitle;
+  document.getElementById('c-back').textContent = t.back;
+  document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t.themeLight}` : `🌙 ${t.themeDark}`;
+  document.getElementById('k-ai-lbl').textContent = t.kAi;
+  document.getElementById('k-cache-lbl').textContent = t.kCache;
+  document.getElementById('k-cpu-lbl').textContent = t.kCpu;
+  document.getElementById('k-run-lbl').textContent = t.kRun;
+  document.getElementById('k-run-sub').textContent = t.kRunSub;
+  document.getElementById('c-note').innerHTML = t.note;
+  document.getElementById('s1-title').textContent = t.s1;
+  document.getElementById('s2-title').textContent = t.s2;
+  document.getElementById('s3-title').textContent = t.s3;
+  const act = 'px-2.5 py-1.5 text-xs font-medium rounded-md bg-sky-600 text-white';
+  const inact = 'px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  document.getElementById('btn-lang-en').className = lang === 'en' ? act : inact;
+  document.getElementById('btn-lang-sv').className = lang === 'sv' ? act : inact;
+}
+function setLang(l) { lang = l; localStorage.setItem('se2_lang', l); apply(); }
+function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('se2_theme', theme); apply(); }
+apply();
+</script>
+</body>
+</html>

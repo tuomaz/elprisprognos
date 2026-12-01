@@ -25,6 +25,7 @@
         </div>
         <button id="btn-theme" onclick="toggleTheme()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></button>
         <button id="btn-about" onclick="openAboutModal()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></button>
+        <a id="btn-cost" href="./cost.html" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></a>
         <button id="btn-refresh" onclick="refreshForecast()" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition"></button>
       </div>
     </header>
@@ -191,6 +192,7 @@ const I18N = {
     themeLight: 'Light',
     themeDark: 'Dark',
     aboutBtn: 'ⓘ Model',
+    costBtn: '💰 Build Cost',
     aboutTitle: 'How the SE2 Price Model Works',
     aboutLvlEli5: 'ELI5',
     aboutLvlMid: 'Overview',
@@ -339,6 +341,7 @@ const I18N = {
     themeLight: 'Ljust',
     themeDark: 'Mörkt',
     aboutBtn: 'ⓘ Om modellen',
+    costBtn: '💰 Byggkostnad',
     aboutTitle: 'Så fungerar SE2-prismodellen',
     aboutLvlEli5: 'ELI5',
     aboutLvlMid: 'Översikt',
@@ -470,6 +473,7 @@ function applyTheme() {
   document.documentElement.classList.toggle('dark', theme === 'dark');
   document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
   document.getElementById('btn-about').textContent = t('aboutBtn');
+  document.getElementById('btn-cost').textContent = t('costBtn');
   document.getElementById('t-about-title').textContent = t('aboutTitle');
   document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
   document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
@@ -523,6 +527,7 @@ function applyTranslations() {
   document.getElementById('t-th-model').textContent = t('thModel');
   document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
   document.getElementById('btn-about').textContent = t('aboutBtn');
+  document.getElementById('btn-cost').textContent = t('costBtn');
   document.getElementById('t-about-title').textContent = t('aboutTitle');
   document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
   document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
