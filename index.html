@@ -730,9 +730,9 @@ function renderForecast() {
 
   const labels = rows.map(r => formatForecastLabel(r.target_utc));
   const clearedSeries = rows.map(r => r.model_used === 'actual_cleared' ? conv(r.pred_eur_mwh, r.eur_sek) : null);
-  const predSeries = rows.map(r => conv(r.pred_eur_mwh, r.eur_sek));
-  const q10Series = rows.map(r => conv(r.q10_eur_mwh, r.eur_sek));
-  const q90Series = rows.map(r => conv(r.q90_eur_mwh, r.eur_sek));
+  const predSeries = rows.map(r => conv(r.model_pred_eur_mwh ?? r.pred_eur_mwh, r.eur_sek));
+  const q10Series = rows.map(r => conv(r.model_q10_eur_mwh ?? r.q10_eur_mwh, r.eur_sek));
+  const q90Series = rows.map(r => conv(r.model_q90_eur_mwh ?? r.q90_eur_mwh, r.eur_sek));
   const c = chartThemeColors();
 
   if (!fcChart) {
