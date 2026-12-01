@@ -1,0 +1,932 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SE2 Electricity Price Forecast &amp; History</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
+  <div class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div>
+        <h1 id="t-title" class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white"></h1>
+        <p id="t-subtitle" class="text-sm text-slate-500 dark:text-slate-400"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex rounded-lg bg-slate-200 dark:bg-slate-900 p-1 border border-slate-300 dark:border-slate-800">
+          <button id="btn-lang-en" onclick="setLang('en')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">EN</button>
+          <button id="btn-lang-sv" onclick="setLang('sv')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SV</button>
+        </div>
+        <button id="btn-theme" onclick="toggleTheme()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></button>
+        <button id="btn-about" onclick="openAboutModal()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition"></button>
+        <button id="btn-refresh" onclick="refreshForecast()" class="px-3.5 py-2 text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition"></button>
+      </div>
+    </header>
+
+    <div id="error-banner" class="hidden bg-red-100 dark:bg-red-950/70 border border-red-300 dark:border-red-700 text-red-800 dark:text-red-200 text-xs rounded-lg px-4 py-2.5"></div>
+
+    <!-- Section 1: 7-Day / 1-Day Forecast -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="inline-flex shrink-0 rounded-lg bg-slate-200 dark:bg-slate-900 p-0.5 border border-slate-300 dark:border-slate-800">
+            <button id="btn-fc-1d" onclick="setFcRange('1d')" class="px-2.5 py-1 text-xs font-medium rounded-md"></button>
+            <button id="btn-fc-7d" onclick="setFcRange('7d')" class="px-2.5 py-1 text-xs font-medium rounded-md"></button>
+          </div>
+          <h2 id="t-fc-heading" class="text-lg font-semibold text-slate-900 dark:text-white"></h2>
+        </div>
+        <span id="fc-updated" class="text-xs text-slate-500 dark:text-slate-400"></span>
+      </div>
+
+      <div id="kpi-cards" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="h-80"><canvas id="forecastChart"></canvas></div>
+      </div>
+
+      <details class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
+        <summary id="t-fc-table-summary" class="px-4 py-3 text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white"></summary>
+        <div class="overflow-x-auto max-h-96 border-t border-slate-200 dark:border-slate-800">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 sticky top-0">
+              <tr>
+                <th id="t-th-local" class="px-3 py-2 cursor-help"></th>
+                <th id="t-th-horizon" class="px-3 py-2 cursor-help"></th>
+                <th id="t-th-source" class="px-3 py-2 cursor-help"></th>
+                <th id="t-th-q10" class="px-3 py-2 text-right cursor-help">q10</th>
+                <th id="t-th-pred" class="px-3 py-2 text-right cursor-help"></th>
+                <th id="t-th-q90" class="px-3 py-2 text-right cursor-help">q90</th>
+              </tr>
+            </thead>
+            <tbody id="forecast-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Section 2: History Browser -->
+    <section class="space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 id="t-hist-heading" class="text-lg font-semibold text-slate-900 dark:text-white"></h2>
+          <p id="hist-subtitle" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button onclick="setPresetDays(1)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">1d</button>
+          <button onclick="setPresetDays(7)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">7d</button>
+          <button onclick="setPresetDays(30)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">30d</button>
+          <button onclick="setPresetDays(90)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">90d</button>
+          <button onclick="setPresetRange('2025-01-01', stockholmToday())" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">2025–2026</button>
+          <button id="btn-hist-prev" onclick="stepHistory(-1)" title="Previous period" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold">‹</button>
+          <input type="date" id="hist-start" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-slate-800 dark:text-slate-200" />
+          <span id="t-to" class="text-slate-500"></span>
+          <input type="date" id="hist-end" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-slate-800 dark:text-slate-200" />
+          <button id="btn-hist-next" onclick="stepHistory(1)" title="Next period" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold">›</button>
+          <select id="hist-horizon" onchange="loadHistory()" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-slate-800 dark:text-slate-200">
+            <option id="t-opt-d1" value="d1"></option>
+            <option value="d2_3">D+2..3</option>
+            <option value="d7">D+4..7</option>
+          </select>
+          <button id="t-btn-load" onclick="loadHistory()" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-medium"></button>
+        </div>
+      </div>
+
+      <div id="hist-metrics" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
+        <div class="h-80"><canvas id="historyChart"></canvas></div>
+      </div>
+
+      <details class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm">
+        <summary id="t-hist-table-summary" class="px-4 py-3 text-sm font-medium cursor-pointer text-slate-700 dark:text-slate-200 hover:text-slate-950 dark:hover:text-white"></summary>
+        <div class="overflow-x-auto max-h-96 border-t border-slate-200 dark:border-slate-800">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 dark:bg-slate-950 text-slate-600 dark:text-slate-400 sticky top-0">
+              <tr>
+                <th id="t-th-ts" class="px-3 py-2 cursor-help"></th>
+                <th id="t-th-actual" class="px-3 py-2 text-right cursor-help"></th>
+                <th id="t-th-hist-pred" class="px-3 py-2 text-right cursor-help"></th>
+                <th id="t-th-error" class="px-3 py-2 text-right cursor-help"></th>
+                <th id="t-th-band" class="px-3 py-2 text-right cursor-help">q10 – q90</th>
+                <th id="t-th-model" class="px-3 py-2 cursor-help"></th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody" class="divide-y divide-slate-200 dark:divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    <!-- Footer: Data Sources & Licenses -->
+    <footer id="t-footer" class="pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 leading-relaxed"></footer>
+  </div>
+
+  <!-- About Model Modal -->
+  <div id="about-modal" onclick="if (event.target === this) closeAboutModal()" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <h3 id="t-about-title" class="text-lg font-bold text-slate-900 dark:text-white"></h3>
+          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-xs">
+            <button id="btn-about-eli5" onclick="setAboutLevel('eli5')" class="px-2.5 py-1 rounded-md font-medium"></button>
+            <button id="btn-about-mid" onclick="setAboutLevel('mid')" class="px-2.5 py-1 rounded-md font-medium"></button>
+            <button id="btn-about-tech" onclick="setAboutLevel('tech')" class="px-2.5 py-1 rounded-md font-medium"></button>
+          </div>
+        </div>
+        <button onclick="closeAboutModal()" class="px-2.5 py-1 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">✕</button>
+      </div>
+      <div id="about-body" class="text-sm text-slate-700 dark:text-slate-300 space-y-4 leading-relaxed"></div>
+    </div>
+  </div>
+
+<script>
+const I18N = {
+  en: {
+    title: 'Sweden SE2 Electricity Price',
+    subtitle: 'Day-ahead & 7-day LightGBM Quantile Forecast + Historical Comparison',
+    refresh: 'Refresh Forecast',
+    refreshing: 'Refreshing...',
+    fcHeading: '7-Day Forecast',
+    fcHeading1d: '1-Day Forecast (Next Day)',
+    fcBtn7d: '7d',
+    fcBtn1d: '1d',
+    loading: 'Loading...',
+    updated: 'Updated',
+    fcTableSummary: 'Hourly Forecast Table',
+    thLocal: 'Local Time',
+    thHorizon: 'Horizon',
+    thSource: 'Source / Model',
+    thPred: 'Forecast (q50)',
+    histHeading: 'History Browser (Prediction vs. Actual)',
+    histHourly: 'Hourly UTC comparison (metrics on raw hourly pairs)',
+    histBucketed: (b) => `Chart aggregated to ${b} mean (metrics computed on raw hourly pairs)`,
+    to: 'to',
+    optD1: 'D+1 (1 day)',
+    load: 'Load',
+    histTableSummary: 'Historical Comparison Table (latest 500 points)',
+    thTs: 'Timestamp (UTC)',
+    thActual: 'Actual',
+    thHistPred: 'Predicted (q50)',
+    thError: 'Error',
+    thModel: 'Model',
+    kpiMean: 'Mean',
+    kpiMin: 'Min',
+    kpiMax: 'Max',
+    kpiCleared: 'Cleared Hours',
+    mMatched: 'Matched Hours',
+    mMae: 'MAE (Hourly)',
+    mRmse: 'RMSE (Hourly)',
+    mBias: 'Bias (Pred-Act)',
+    mCov: '80% Coverage',
+    chartPred: 'Forecast q50',
+    chartCleared: 'Cleared Actual',
+    chartActual: 'Actual',
+    chartHistPred: 'Predicted q50',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    aboutBtn: 'ⓘ Model',
+    aboutTitle: 'How the SE2 Price Model Works',
+    aboutLvlEli5: 'ELI5',
+    aboutLvlMid: 'Overview',
+    aboutLvlTech: 'Technical',
+    aboutLevels: {
+      eli5: `
+        <div class="space-y-3">
+          <p><strong>Imagine electricity in Northern Sweden (SE2) like water in a big bathtub with two drainpipes:</strong></p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>What it learned from &amp; what it looks at:</strong> The model studied over <strong>103,900 hours</strong> (2015–2026) of past electricity prices, weather, grid limits, and power plant outages.</li>
+            <li><strong>Wind, Water &amp; Snow make it cheap:</strong> When it blows hard in Sundsvall, Östersund, Luleå, or Finland — or when mountain dams and winter snowpacks are full — there is plenty of cheap power and prices drop (sometimes below zero!).</li>
+            <li><strong>Two big export pipes pull prices up:</strong> Power flows south to Stockholm through <strong>Snitt 2</strong> (~7,300 MW) and northeast to Finland via the new <strong>Aurora Line</strong> (~2,000 MW since Nov 2025). Whenever either pipe isn't full, high southern or Finnish prices pull SE2 right up with them!</li>
+            <li><strong>Nuclear &amp; Grid maintenance:</strong> The model checks planned reactor outages in SE3 &amp; Finland plus Svenska kraftnät / JAO line limits.</li>
+            <li><strong>Why the forecast shows a shaded band:</strong> Uncertainty grows on windy or cold spike days, so the band automatically widens when spike risk is high and narrows on calm days.</li>
+          </ul>
+        </div>
+      `,
+      mid: `
+        <div class="space-y-3">
+          <p>The dashboard predicts hourly SE2 wholesale spot prices up to <strong>7+ days ahead</strong> using a Dual-Corridor LightGBM ensemble combining weather, hydro, JAO flow-based grid limits, and ENTSO-E outages.</p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Dual-Corridor Coupling:</strong> Models SE2 directly <em>and</em> via its two price-setting export boundaries: <code>SE3</code> across <strong>Snitt 2</strong> and <code>FI</code> across <strong>Aurora Line</strong> (<code>SE1&leftrightarrow;FI</code>, +800 MW since Nov 2025).</li>
+            <li><strong>Three specialized horizons:</strong> <code>D+1</code> uses 24h lags, pre-auction JAO RAMs &amp; TSO wind/load forecasts; <code>D+2..3</code> uses 48h/72h lags; <code>D+4..7+</code> uses 24h synoptic weather smoothing and week-lagged hydro/spreads.</li>
+            <li><strong>Adaptive Uncertainty (<code>q10–q90</code>):</strong> Locally-scaled Conformalized Quantile Regression (CQR) + MET Norway ensemble wind spread. Cleared Nord Pool prices appear directly as <code>actual_cleared</code>.</li>
+            <li><strong>Accuracy:</strong> Beats naive baselines by <strong>30%–38%</strong> across 2025–2026 walk-forward testing (<code>14.05 EUR/MWh</code> MAE on D+1; <code>17.31 EUR/MWh</code> on D+4..7).</li>
+          </ul>
+        </div>
+      `,
+      tech: `
+        <div class="space-y-4">
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">1. Dual-Corridor Ensemble &amp; Locally-Scaled CQR</h4>
+            <p>Each horizon blends <strong>8 LightGBM models</strong> (<code>q10</code>, <code>q50</code>, <code>q90</code>, direct <code>Huber</code>, southern <code>SE3 &minus; Snitt 2</code> coupling, and north-eastern <code>FI &minus; Aurora Line</code> coupling):</p>
+            <ul class="list-disc pl-5 mt-1 space-y-1">
+              <li><strong><code>lgbm_d1</code> (D+1):</strong> 123 features; uses <code>t-24h</code> lags, D+1 JAO pre-auction RAMs &amp; ENTSO-E wind/load forecasts.</li>
+              <li><strong><code>lgbm_d2_3</code> (D+2..D+3):</strong> 116 features; trained on both <code>48h</code> and pre-13:00 <code>72h</code> lag anchors.</li>
+              <li><strong><code>lgbm_d7</code> (D+4..D+9):</strong> 108 features; uses 24h centered synoptic weather smoothing &amp; <code>168h–504h</code> lags.</li>
+            </ul>
+            <p class="mt-2">Trained on <strong>103,944 hourly rows</strong> (2015–2026) with tiered regime weights: <strong>14&times;</strong> post-Aurora Line (<code>&ge; 2025-11-12</code>), <strong>6&times;</strong> pre-Aurora FBMC (<code>&ge; 2024-10-29</code>), and <strong>0.5&times;</strong> on 2022–2023 gas crisis outliers. Intervals use heteroscedastic locally-scaled CQR: <code>[q10 &minus; &tau;&middot;s, q90 + &tau;&middot;s]</code>.</p>
+          </div>
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">2. Model Inputs (Features)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>JAO Nordic FBMC &amp; Grid Outages (ENTSO-E A78):</strong> Pre-auction RAMs &amp; lagged shadow prices on <code>Snitt 2 (SE2&rightarrow;SE3)</code> and <code>Aurora Line (SE1&leftrightarrow;FI)</code>, plus planned corridor derates.</li>
+              <li><strong>ENTSO-E Prices, Wind/Load &amp; Nuclear (A44/A65/A69/A77/A80):</strong> <code>SE1</code>, <code>SE3</code>, <code>SE4</code>, <code>FI</code>, <code>NO3</code> &amp; <code>DE-LU</code> spreads, <code>SE1/SE2/FI</code> wind forecasts, and per-reactor deduplicated <code>SE3</code>/<code>FI</code> nuclear outages.</li>
+              <li><strong>6-Node Weather &amp; Hydrology:</strong> MET Norway 100m-scaled wind (terrain &alpha;=0.16–0.20), astronomical solar, NWP ensemble wind spread, 90d snowpack/snowmelt proxy, plus NVE &amp; ENTSO-E A72 reservoir anomalies.</li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">3. Measured Accuracy (2025–2026 Walk-Forward CV, 16,776h)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>D+1:</strong> Ensemble MAE <code>14.05 EUR/MWh</code> (<strong>-30.4%</strong> vs. naive), RMSE <code>23.87 EUR/MWh</code></li>
+              <li><strong>D+2..3:</strong> Ensemble MAE <code>17.08 EUR/MWh</code> (<strong>-34.6%</strong> vs. naive), RMSE <code>28.92 EUR/MWh</code></li>
+              <li><strong>D+4..7:</strong> Ensemble MAE <code>17.31 EUR/MWh</code> (<strong>-37.7%</strong> vs. naive), RMSE <code>28.88 EUR/MWh</code></li>
+            </ul>
+          </div>
+        </div>
+      `
+    },
+    errInvalidRange: 'Invalid history date range (start must be <= end)',
+    errLoadFc: 'Failed to load forecast',
+    locale: 'en-GB',
+    footerHtml: `
+      <strong>Data Sources &amp; Attribution:</strong>
+      Market &amp; outage data by <a href="https://transparency.entsoe.eu/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ENTSO-E</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>), FBMC domain data by <a href="https://publicationtool.jao.eu/nordic" target="_blank" rel="noopener" class="underline hover:text-sky-500">JAO</a>, &amp; <a href="https://www.elprisetjustnu.se/" target="_blank" rel="noopener" class="underline hover:text-sky-500">elprisetjustnu.se</a>.
+      Weather forecasts by <a href="https://www.met.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>); reanalysis by <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline hover:text-sky-500">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>).
+      Hydro reservoirs by <a href="https://www.nve.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NVE</a> (<a href="https://data.norge.no/nlod/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NLOD</a>).
+      EUR/SEK via <a href="https://www.frankfurter.app/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ECB / Frankfurter</a>.
+    `,
+    tips: {
+      eur: 'Show wholesale spot prices in EUR per MWh (Nord Pool clearing currency)',
+      sek: 'Show spot prices in SEK per kWh (converted using EUR/SEK, excl. VAT/grid fees)',
+      lang: 'Switch interface language (auto-detected from browser)',
+      theme: 'Toggle light / dark color theme',
+      about: 'Open documentation on model architecture, inputs & accuracy',
+      refresh: 'Fetch latest MET Norway weather, ENTSO-E/Nord Pool prices, JAO FBMC & NVE hydro and recompute forecast (5 min cooldown)',
+      fc7d: 'Show full 7-day forecast horizon',
+      fc1d: 'Show next full un-cleared day (24h)',
+      kpiMean: 'Average price across the visible forecast window',
+      kpiMin: 'Lowest hourly price in the visible forecast window',
+      kpiMax: 'Highest hourly price in the visible forecast window',
+      kpiCleared: 'Hours with official Nord Pool day-ahead prices already published vs. total hours shown',
+      thLocal: 'Hour start in Europe/Stockholm local time',
+      thHorizon: 'Days ahead relative to today (D+0 = today, D+1 = tomorrow)',
+      thSource: 'actual_cleared = official Nord Pool price; lgbm_d1/d2_3/d7 = LightGBM forecast model',
+      thQ10: '10th percentile (optimistic low-price bound; ~10% chance price falls below)',
+      thPred: 'Median (50th percentile) forecast price',
+      thQ90: '90th percentile (high-price risk bound; ~10% chance price exceeds)',
+      histPrev: 'Step backward by the selected number of days',
+      histNext: 'Step forward by the selected number of days',
+      histStart: 'Start date (UTC) for historical comparison',
+      histEnd: 'End date (UTC) for historical comparison',
+      histHorizon: 'Select which forecast lead-time model to compare against actuals',
+      mMatched: 'Number of raw hourly timestamps in the selected range with both actual and predicted prices',
+      mMae: 'Mean Absolute Error: average absolute difference between predicted q50 and actual price (lower is better)',
+      mRmse: 'Root Mean Square Error: penalizes large spike errors more heavily than MAE (lower is better)',
+      mBias: 'Mean Error (Predicted - Actual): positive = model over-predicted, negative = under-predicted',
+      mCov: 'Share of hours where actual price fell inside the predicted q10–q90 band (target: ~80%)',
+      thTs: 'Hour start in UTC',
+      thActual: 'Actual cleared Nord Pool SE2 spot price',
+      thError: 'Prediction error (Predicted q50 minus Actual)',
+      thBand: 'Predicted 10th to 90th percentile uncertainty interval',
+    },
+  },
+  sv: {
+    title: 'Elpris Sverige SE2',
+    subtitle: 'Dygns- & 7-dygnsprognos (LightGBM) + Historisk jämförelse',
+    refresh: 'Uppdatera prognos',
+    refreshing: 'Uppdaterar...',
+    fcHeading: '7-dygnsprognos',
+    fcHeading1d: '1-dygnsprognos (nästa prognosdygn)',
+    fcBtn7d: '7 dygn',
+    fcBtn1d: '1 dygn',
+    loading: 'Laddar...',
+    updated: 'Uppdaterad',
+    fcTableSummary: 'Timtabell för prognos',
+    thLocal: 'Lokaltid',
+    thHorizon: 'Horisont',
+    thSource: 'Källa / Modell',
+    thPred: 'Prognos (q50)',
+    histHeading: 'Historik (Prognos vs. Utfall)',
+    histHourly: 'Timvis UTC-jämförelse (mått beräknade på råa timvärden)',
+    histBucketed: (b) => `Diagram aggregerat till ${b}-snitt (mått beräknade på råa timvärden)`,
+    to: 'till',
+    optD1: 'D+1 (1 dygn)',
+    load: 'Hämta',
+    histTableSummary: 'Historisk jämförelsetabell (senaste 500 punkter)',
+    thTs: 'Tidpunkt (UTC)',
+    thActual: 'Utfall',
+    thHistPred: 'Prognos (q50)',
+    thError: 'Avvikelse',
+    thModel: 'Modell',
+    kpiMean: 'Snitt',
+    kpiMin: 'Min',
+    kpiMax: 'Max',
+    kpiCleared: 'Fastställda timmar',
+    mMatched: 'Matchade timmar',
+    mMae: 'MAE (Timvis)',
+    mRmse: 'RMSE (Timvis)',
+    mBias: 'Bias (Prog-Utfall)',
+    mCov: '80% Täckning',
+    chartPred: 'Prognos q50',
+    chartCleared: 'Fastställt utfall',
+    chartActual: 'Utfall',
+    chartHistPred: 'Prognos q50',
+    themeLight: 'Ljust',
+    themeDark: 'Mörkt',
+    aboutBtn: 'ⓘ Om modellen',
+    aboutTitle: 'Så fungerar SE2-prismodellen',
+    aboutLvlEli5: 'ELI5',
+    aboutLvlMid: 'Översikt',
+    aboutLvlTech: 'Teknisk',
+    aboutLevels: {
+      eli5: `
+        <div class="space-y-3">
+          <p><strong>Tänk dig elen i norra Sverige (SE2) som vatten i ett stort badkar med två avloppsrör:</strong></p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Vad den lärt sig av:</strong> Modellen har studerat över <strong>103 900 timmar</strong> (2015–2026) av elpriser, väder, nätgränser och kärnkraftsavbrott.</li>
+            <li><strong>Blåst, älvar &amp; snösmältning ger billig el:</strong> När det blåser ordentligt i norr eller Finland — eller när fjällmagasinen och vinterns snötäcke är välfyllda — sjunker priset (ibland under noll!).</li>
+            <li><strong>Två stora ledningar kan dra upp priset:</strong> Elen flödar söderut mot Stockholm via <strong>Snitt 2</strong> (~7 300 MW) och österut till Finland via nya <strong>Aurora Line</strong> (~2 000 MW sedan nov 2025). Så länge någon av ledningarna inte slår i taket smittar höga priser i SE3 eller Finland direkt av sig på SE2!</li>
+            <li><strong>Kärnkraft &amp; nätunderhåll:</strong> Modellen kollar planerade reaktorstopp i SE3 &amp; Finland samt Svenska kraftnäts / JAO:s överföringsgränser.</li>
+            <li><strong>Dynamiskt osäkerhetsband:</strong> Bandet breddas automatiskt vid hög risk för pristoppar eller osäkra vindfronter och smalnar av lugna dagar.</li>
+          </ul>
+        </div>
+      `,
+      mid: `
+        <div class="space-y-3">
+          <p>Sidan förutspår timpriset i SE2 upp till <strong>7+ dygn framåt</strong> med en tvåkorridors LightGBM-ensemble som väger samman väder, vattenmagasin, JAO:s flödesgränser och avbrottsdata.</p>
+          <ul class="list-disc pl-5 space-y-1.5">
+            <li><strong>Tvåkorridors priskoppling:</strong> Modellerar SE2 både direkt och via dess två prisstyrande exportgränser: <code>SE3</code> över <strong>Snitt 2</strong> samt <code>FI</code> över <strong>Aurora Line</strong> (<code>SE1&leftrightarrow;FI</code>, +800 MW sedan nov 2025).</li>
+            <li><strong>Tre tidshorisonter:</strong> <code>D+1</code> använder 24h-historik, JAO:s förhands-RAM &amp; TSO-vind/lastprognoser; <code>D+2..3</code> använder 48h/72h-historik; <code>D+4..7+</code> använder 24h synoptisk väderutjämning och veckotrender.</li>
+            <li><strong>Adaptivt osäkerhetsband (<code>q10–q90</code>):</strong> Lokalt skalad CQR + MET Norways vindensemble-spridning. Fastställda Nord Pool-priser visas direkt som <code>actual_cleared</code>.</li>
+            <li><strong>Träffsäkerhet:</strong> Slår naiva prognoser med <strong>30%–38%</strong> på 2025–2026 års data (<code>14,05 EUR/MWh</code> MAE på D+1; <code>17,31 EUR/MWh</code> på D+4..7).</li>
+          </ul>
+        </div>
+      `,
+      tech: `
+        <div class="space-y-4">
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">1. Tvåkorridors-ensemble &amp; lokalt skalad CQR</h4>
+            <p>Varje horisont kombinerar <strong>8 LightGBM-modeller</strong> (<code>q10</code>, <code>q50</code>, <code>q90</code>, direkt <code>Huber</code>, sydlig koppling <code>SE3 &minus; Snitt 2</code> samt nordöstlig koppling <code>FI &minus; Aurora Line</code>):</p>
+            <ul class="list-disc pl-5 mt-1 space-y-1">
+              <li><strong><code>lgbm_d1</code> (D+1):</strong> 123 variabler; <code>t-24h</code>-laggar, JAO D+1 RAM &amp; ENTSO-E vind-/lastprognoser.</li>
+              <li><strong><code>lgbm_d2_3</code> (D+2..D+3):</strong> 116 variabler; tränad för både <code>48h</code>- och <code>72h</code>-ankare (före kl. 13:00).</li>
+              <li><strong><code>lgbm_d7</code> (D+4..D+9):</strong> 108 variabler; 24h centrerad synoptisk väderutjämning &amp; <code>168h–504h</code>-laggar.</li>
+            </ul>
+            <p class="mt-2">Tränad på <strong>103 944 timmar</strong> (2015–2026) med regimvikter: <strong>14&times;</strong> efter Aurora Line (<code>&ge; 2025-11-12</code>), <strong>6&times;</strong> för FBMC före Aurora (<code>&ge; 2024-10-29</code>) och <strong>0,5&times;</strong> för krisåren 2022–2023. Osäkerhetsband via heteroskedastisk CQR: <code>[q10 &minus; &tau;&middot;s, q90 + &tau;&middot;s]</code>.</p>
+          </div>
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">2. Indata (Features)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>JAO Nordic FBMC &amp; Nätavbrott (ENTSO-E A78):</strong> Förhands-RAM &amp; skuggpriser för <code>Snitt 2 (SE2&rightarrow;SE3)</code> och <code>Aurora Line (SE1&leftrightarrow;FI)</code> samt planerade nätbegränsningar.</li>
+              <li><strong>ENTSO-E Priser, Vind/Last &amp; Kärnkraft (A44/A65/A69/A77/A80):</strong> Spreadar mot <code>SE1</code>, <code>SE3</code>, <code>SE4</code>, <code>FI</code>, <code>NO3</code> &amp; <code>DE-LU</code>, TSO-vindprognoser (<code>SE1/SE2/FI</code>) samt reaktordeduplicerade kärnkraftsavbrott i <code>SE3</code> &amp; <code>FI</code>.</li>
+              <li><strong>6 Vädernoder &amp; Hydrologi:</strong> MET Norway 100m-vind (terräng-&alpha;=0,16–0,20), solhöjd, NWP-vindspridning, 90d snömagasin/vårflodsproxy samt NVE &amp; ENTSO-E A72 vattenmagasin.</li>
+            </ul>
+          </div>
+          <div>
+            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">3. Uppmätt precision (Walk-Forward CV 2025–2026, 16 776 h)</h4>
+            <ul class="list-disc pl-5 space-y-1">
+              <li><strong>D+1:</strong> Ensemble MAE <code>14,05 EUR/MWh</code> (<strong>-30,4%</strong> mot naiv), RMSE <code>23,87 EUR/MWh</code></li>
+              <li><strong>D+2..3:</strong> Ensemble MAE <code>17,08 EUR/MWh</code> (<strong>-34,6%</strong> mot naiv), RMSE <code>28,92 EUR/MWh</code></li>
+              <li><strong>D+4..7:</strong> Ensemble MAE <code>17,31 EUR/MWh</code> (<strong>-37,7%</strong> mot naiv), RMSE <code>28,88 EUR/MWh</code></li>
+            </ul>
+          </div>
+        </div>
+      `
+    },
+    errInvalidRange: 'Ogiltigt datumintervall (start måste vara <= slut)',
+    errLoadFc: 'Kunde inte hämta prognos',
+    locale: 'sv-SE',
+    footerHtml: `
+      <strong>Datakällor &amp; licenser:</strong>
+      Marknads- &amp; avbrottsdata från <a href="https://transparency.entsoe.eu/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ENTSO-E</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>), FBMC-data från <a href="https://publicationtool.jao.eu/nordic" target="_blank" rel="noopener" class="underline hover:text-sky-500">JAO</a> &amp; <a href="https://www.elprisetjustnu.se/" target="_blank" rel="noopener" class="underline hover:text-sky-500">elprisetjustnu.se</a>.
+      Väderprognoser från <a href="https://www.met.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>); reanalys från <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline hover:text-sky-500">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>).
+      Vattenmagasin från <a href="https://www.nve.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NVE</a> (<a href="https://data.norge.no/nlod/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NLOD</a>).
+      EUR/SEK via <a href="https://www.frankfurter.app/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ECB / Frankfurter</a>.
+    `,
+    tips: {
+      eur: 'Visa spotpris i EUR per MWh (Nord Pools handelsvaluta)',
+      sek: 'Visa spotpris i SEK per kWh (omräknat med EUR/SEK, exkl. moms och elnätsavgifter)',
+      lang: 'Växla språk (hämtas automatiskt från webbläsaren)',
+      theme: 'Växla mellan ljust och mörkt tema',
+      about: 'Öppna beskrivning av modellens arkitektur, indata & träffsäkerhet',
+      refresh: 'Hämta senaste väder (MET Norway), priser (ENTSO-E/Nord Pool), JAO FBMC & NVE-magasin och räkna om prognosen (5 min spärr)',
+      fc7d: 'Visa hela 7-dygnsprognosen',
+      fc1d: 'Visa nästa hela dygn som saknar fastställt pris (24h)',
+      kpiMean: 'Genomsnittligt timpris i valt prognosfönster',
+      kpiMin: 'Lägsta timpriset i valt prognosfönster',
+      kpiMax: 'Högsta timpriset i valt prognosfönster',
+      kpiCleared: 'Antal timmar med fastställt Nord Pool-pris av totalt antal visade timmar',
+      thLocal: 'Timmens starttid i svensk tid (Europe/Stockholm)',
+      thHorizon: 'Antal dygn framåt jämfört med idag (D+0 = idag, D+1 = imorgon)',
+      thSource: 'actual_cleared = fastställt Nord Pool-pris; lgbm_d1/d2_3/d7 = LightGBM-prognosmodell',
+      thQ10: '10:e percentilen (lågprisgräns; ca 10% sannolikhet för lägre pris)',
+      thPred: 'Medianprognos (50:e percentilen)',
+      thQ90: '90:e percentilen (högprisgräns; ca 10% sannolikhet för högre pris)',
+      histPrev: 'Stega bakåt med valt antal dagar',
+      histNext: 'Stega framåt med valt antal dagar',
+      histStart: 'Startdatum (UTC) för historisk jämförelse',
+      histEnd: 'Slutdatum (UTC) för historisk jämförelse',
+      histHorizon: 'Välj vilken prognoshorisont (modell) som ska jämföras mot utfallet',
+      mMatched: 'Antal matchade timmar i intervallet med både utfall och sparad prognos',
+      mMae: 'Mean Absolute Error: genomsnittligt absolut fel mellan prognos (q50) och utfall (lägre är bättre)',
+      mRmse: 'Root Mean Square Error: straffar stora pristoppar hårdare än MAE (lägre är bättre)',
+      mBias: 'Medelavvikelse (Prognos minus Utfall): plus = överskattat, minus = underskattat',
+      mCov: 'Andel timmar där utfallet hamnade inom q10–q90-intervallet (mål: ca 80%)',
+      thTs: 'Timmens starttid i UTC',
+      thActual: 'Faktiskt fastställt Nord Pool SE2-spotpris',
+      thError: 'Prognosfel (Prognos q50 minus Utfall)',
+      thBand: 'Prognostiserat osäkerhetsintervall (10:e till 90:e percentilen)',
+    },
+  }
+};
+
+let fcRange = localStorage.getItem('se2_fc_range') || '1d';
+let aboutLevel = localStorage.getItem('se2_about_level') || 'eli5';
+let lang = localStorage.getItem('se2_lang') || ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
+let theme = localStorage.getItem('se2_theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+let forecastData = null;
+let historyData = null;
+let fcChart = null;
+let histChart = null;
+let histAbort = null;
+
+function t(k) { return I18N[lang][k]; }
+
+function chartThemeColors() {
+  const isDark = theme === 'dark';
+  return {
+    tick: isDark ? '#94a3b8' : '#475569',
+    grid: isDark ? '#1e293b' : '#e2e8f0',
+    legend: isDark ? '#cbd5e1' : '#334155',
+  };
+}
+
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
+  document.getElementById('btn-about').textContent = t('aboutBtn');
+  document.getElementById('t-about-title').textContent = t('aboutTitle');
+  document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
+  document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
+  document.getElementById('btn-about-tech').textContent = t('aboutLvlTech');
+  renderAboutBody();
+  document.getElementById('t-footer').innerHTML = t('footerHtml');
+  const c = chartThemeColors();
+  for (const ch of [fcChart, histChart]) {
+    if (!ch) continue;
+    ch.options.plugins.legend.labels.color = c.legend;
+    ch.options.scales.x.ticks.color = c.tick;
+    ch.options.scales.x.grid.color = c.grid;
+    ch.options.scales.y.ticks.color = c.tick;
+    ch.options.scales.y.grid.color = c.grid;
+    ch.update('none');
+  }
+}
+
+function toggleTheme() {
+  theme = theme === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('se2_theme', theme);
+  applyTheme();
+}
+
+function applyTranslations() {
+  document.documentElement.lang = lang;
+  document.getElementById('t-title').textContent = t('title');
+  document.getElementById('t-subtitle').textContent = t('subtitle');
+  document.getElementById('btn-refresh').textContent = t('refresh');
+  document.getElementById('t-fc-heading').textContent = fcRange === '1d' ? t('fcHeading1d') : t('fcHeading');
+  document.getElementById('btn-fc-7d').textContent = t('fcBtn7d');
+  document.getElementById('btn-fc-1d').textContent = t('fcBtn1d');
+  const fcAct = 'px-2.5 py-1 text-xs font-medium rounded-md bg-sky-600 text-white';
+  const fcInact = 'px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  document.getElementById('btn-fc-7d').className = fcRange === '7d' ? fcAct : fcInact;
+  document.getElementById('btn-fc-1d').className = fcRange === '1d' ? fcAct : fcInact;
+  document.getElementById('t-fc-table-summary').textContent = t('fcTableSummary');
+  document.getElementById('t-th-local').textContent = t('thLocal');
+  document.getElementById('t-th-horizon').textContent = t('thHorizon');
+  document.getElementById('t-th-source').textContent = t('thSource');
+  document.getElementById('t-th-pred').textContent = t('thPred');
+  document.getElementById('t-hist-heading').textContent = t('histHeading');
+  document.getElementById('t-to').textContent = t('to');
+  document.getElementById('t-opt-d1').textContent = t('optD1');
+  document.getElementById('t-btn-load').textContent = t('load');
+  document.getElementById('t-hist-table-summary').textContent = t('histTableSummary');
+  document.getElementById('t-th-ts').textContent = t('thTs');
+  document.getElementById('t-th-actual').textContent = t('thActual');
+  document.getElementById('t-th-hist-pred').textContent = t('thHistPred');
+  document.getElementById('t-th-error').textContent = t('thError');
+  document.getElementById('t-th-model').textContent = t('thModel');
+  document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
+  document.getElementById('btn-about').textContent = t('aboutBtn');
+  document.getElementById('t-about-title').textContent = t('aboutTitle');
+  document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
+  document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
+  document.getElementById('btn-about-tech').textContent = t('aboutLvlTech');
+  renderAboutBody();
+  document.getElementById('t-footer').innerHTML = t('footerHtml');
+
+  const activeBtn = 'px-2.5 py-1.5 text-xs font-medium rounded-md bg-sky-600 text-white';
+  const inactiveBtn = 'px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  document.getElementById('btn-lang-en').className = lang === 'en' ? activeBtn : inactiveBtn;
+  document.getElementById('btn-lang-sv').className = lang === 'sv' ? activeBtn : inactiveBtn;
+
+  const tips = t('tips');
+  document.getElementById('btn-lang-en').title = tips.lang;
+  document.getElementById('btn-lang-sv').title = tips.lang;
+  document.getElementById('btn-theme').title = tips.theme;
+  document.getElementById('btn-about').title = tips.about;
+  document.getElementById('btn-refresh').title = tips.refresh;
+  document.getElementById('btn-fc-1d').title = tips.fc1d;
+  document.getElementById('btn-fc-7d').title = tips.fc7d;
+  document.getElementById('t-th-local').title = tips.thLocal;
+  document.getElementById('t-th-horizon').title = tips.thHorizon;
+  document.getElementById('t-th-source').title = tips.thSource;
+  document.getElementById('t-th-q10').title = tips.thQ10;
+  document.getElementById('t-th-pred').title = tips.thPred;
+  document.getElementById('t-th-q90').title = tips.thQ90;
+  document.getElementById('btn-hist-prev').title = tips.histPrev;
+  document.getElementById('btn-hist-next').title = tips.histNext;
+  document.getElementById('hist-start').title = tips.histStart;
+  document.getElementById('hist-end').title = tips.histEnd;
+  document.getElementById('hist-horizon').title = tips.histHorizon;
+  document.getElementById('t-th-ts').title = tips.thTs;
+  document.getElementById('t-th-actual').title = tips.thActual;
+  document.getElementById('t-th-hist-pred').title = tips.thPred;
+  document.getElementById('t-th-error').title = tips.thError;
+  document.getElementById('t-th-band').title = tips.thBand;
+  document.getElementById('t-th-model').title = tips.thSource;
+}
+
+function renderAboutBody() {
+  document.getElementById('about-body').innerHTML = t('aboutLevels')[aboutLevel] || t('aboutLevels').eli5;
+  const act = 'px-2.5 py-1 rounded-md font-medium bg-sky-600 text-white';
+  const inact = 'px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  document.getElementById('btn-about-eli5').className = aboutLevel === 'eli5' ? act : inact;
+  document.getElementById('btn-about-mid').className = aboutLevel === 'mid' ? act : inact;
+  document.getElementById('btn-about-tech').className = aboutLevel === 'tech' ? act : inact;
+}
+
+function setAboutLevel(lvl) {
+  aboutLevel = lvl;
+  localStorage.setItem('se2_about_level', lvl);
+  renderAboutBody();
+}
+
+function openAboutModal() {
+  renderAboutBody();
+  document.getElementById('about-modal').classList.remove('hidden');
+}
+
+function closeAboutModal() {
+  document.getElementById('about-modal').classList.add('hidden');
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeAboutModal();
+});
+
+function setFcRange(r) {
+  fcRange = r;
+  localStorage.setItem('se2_fc_range', r);
+  applyTranslations();
+  if (forecastData) renderForecast();
+}
+
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('se2_lang', l);
+  applyTranslations();
+  if (forecastData) renderForecast();
+  if (historyData) renderHistory();
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function stockholmToday() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date());
+}
+
+function stockholmTomorrow() {
+  const today = stockholmToday();
+  const d = new Date(`${today}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function formatForecastLabel(isoUtc) {
+  const d = new Date(isoUtc);
+  const parts = new Intl.DateTimeFormat(t('locale'), {
+    timeZone: 'Europe/Stockholm',
+    weekday: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).formatToParts(d);
+  const get = (type) => parts.find(p => p.type === type)?.value || '';
+  const wd = get('weekday').replace(/\.$/, '');
+  return `${wd} ${get('day')} ${get('hour')}:${get('minute')}`;
+}
+
+function conv(val, exr) {
+  if (val === null || val === undefined) return null;
+  // Convert EUR/MWh to öre/kWh: (EUR/MWh * EUR/SEK) / 10
+  return +((val * (exr || forecastData?.eur_sek || 11.0)) / 10).toFixed(1);
+}
+function unitLabel() { return 'öre/kWh'; }
+
+let isStaticMode = false;
+
+async function loadForecast() {
+  try {
+    let res = await fetch('/api/forecast');
+    if (res.status === 404 || res.status === 0) {
+      isStaticMode = true;
+      document.getElementById('btn-refresh').classList.add('hidden');
+      res = await fetch('./forecast.json');
+    }
+    if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
+    forecastData = await res.json();
+    showError(null);
+    renderForecast();
+  } catch (err) {
+    document.getElementById('fc-updated').textContent = t('errLoadFc');
+    showError(err.message);
+  }
+}
+
+async function refreshForecast() {
+  const btn = document.getElementById('btn-refresh');
+  btn.disabled = true;
+  btn.textContent = t('refreshing');
+  try {
+    const res = await fetch('/api/refresh', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      showError(payload.error || `Refresh HTTP ${res.status}`);
+      return;
+    }
+    showError(null);
+    await Promise.all([loadForecast(), loadHistory()]);
+  } catch (err) {
+    showError(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('refresh');
+  }
+}
+
+function renderForecast() {
+  const allRows = forecastData?.rows || [];
+  let rows = allRows;
+  if (fcRange === '1d' && allRows.length > 0) {
+    // Pick the first full day that is not yet actual_cleared (e.g. tomorrow before 13:00, day-after-tomorrow after 13:00)
+    const firstForecastRow = allRows.find(r => r.model_used !== 'actual_cleared');
+    const targetDate = firstForecastRow ? firstForecastRow.timestamp_local.slice(0, 10) : stockholmTomorrow();
+    const dayRows = allRows.filter(r => r.timestamp_local.slice(0, 10) === targetDate);
+    rows = dayRows.length ? dayRows : allRows.slice(0, 24);
+  }
+  const exr = forecastData?.eur_sek || 11.0;
+  document.getElementById('fc-updated').textContent = `${t('updated')}: ${forecastData?.updated_utc || '—'} | EUR/SEK: ${exr}`;
+
+  if (rows.length === 0) {
+    document.getElementById('kpi-cards').innerHTML = '';
+    document.getElementById('forecast-tbody').innerHTML = '';
+    return;
+  }
+
+  const vals = rows.map(r => conv(r.pred_eur_mwh, r.eur_sek));
+  const minV = Math.min(...vals).toFixed(1);
+  const maxV = Math.max(...vals).toFixed(1);
+  const avgV = (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(1);
+  const clearedCount = rows.filter(r => r.model_used === 'actual_cleared').length;
+
+  const tips = t('tips');
+  document.getElementById('kpi-cards').innerHTML = [
+    [t('kpiMean'), `${avgV} ${unitLabel()}`, tips.kpiMean],
+    [t('kpiMin'), `${minV} ${unitLabel()}`, tips.kpiMin],
+    [t('kpiMax'), `${maxV} ${unitLabel()}`, tips.kpiMax],
+    [t('kpiCleared'), `${clearedCount} / ${rows.length}`, tips.kpiCleared],
+  ].map(([k, v, tip]) => `<div title="${tip}" class="cursor-help bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm"><div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between"><span>${k}</span><span class="opacity-60">ⓘ</span></div><div class="text-lg font-semibold text-slate-900 dark:text-white mt-1">${v}</div></div>`).join('');
+
+  const labels = rows.map(r => formatForecastLabel(r.target_utc));
+  const clearedSeries = rows.map(r => r.model_used === 'actual_cleared' ? conv(r.pred_eur_mwh, r.eur_sek) : null);
+  const predSeries = rows.map(r => conv(r.pred_eur_mwh, r.eur_sek));
+  const q10Series = rows.map(r => conv(r.q10_eur_mwh, r.eur_sek));
+  const q90Series = rows.map(r => conv(r.q90_eur_mwh, r.eur_sek));
+  const c = chartThemeColors();
+
+  if (!fcChart) {
+    fcChart = new Chart(document.getElementById('forecastChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'q90', data: q90Series, borderColor: 'transparent', backgroundColor: 'rgba(14,165,233,0.16)', fill: '+1', pointRadius: 0, tension: 0 },
+          { label: 'q10', data: q10Series, borderColor: 'transparent', fill: false, pointRadius: 0, tension: 0 },
+          { label: `${t('chartPred')} (${unitLabel()})`, data: predSeries, borderColor: '#0284c7', borderWidth: 2, borderDash: [5, 3], pointRadius: 0, tension: 0 },
+          { label: `${t('chartCleared')} (${unitLabel()})`, data: clearedSeries, borderColor: '#10b981', borderWidth: 2.5, pointRadius: 0, tension: 0 },
+        ]
+      },
+      options: {
+        animation: false, responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: c.legend } } },
+        scales: {
+          x: { ticks: { color: c.tick, maxTicksLimit: 14 }, grid: { color: c.grid } },
+          y: { ticks: { color: c.tick, callback: v => `${v} öre` }, grid: { color: c.grid } }
+        }
+      }
+    });
+  } else {
+    fcChart.data.labels = labels;
+    fcChart.data.datasets[0].data = q90Series;
+    fcChart.data.datasets[1].data = q10Series;
+    fcChart.data.datasets[2].data = predSeries;
+    fcChart.data.datasets[2].label = `${t('chartPred')} (${unitLabel()})`;
+    fcChart.data.datasets[3].data = clearedSeries;
+    fcChart.data.datasets[3].label = `${t('chartCleared')} (${unitLabel()})`;
+    fcChart.update('none');
+  }
+
+  document.getElementById('forecast-tbody').innerHTML = rows.map(r => {
+    const badge = r.model_used === 'actual_cleared'
+      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+      : 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300';
+    return `<tr>
+      <td class="px-3 py-1.5 font-mono text-slate-700 dark:text-slate-300">${formatForecastLabel(r.target_utc)}</td>
+      <td class="px-3 py-1.5">D+${r.horizon_days}</td>
+      <td class="px-3 py-1.5"><span class="px-2 py-0.5 rounded text-[11px] ${badge}">${r.model_used}</span></td>
+      <td class="px-3 py-1.5 text-right font-mono text-slate-500 dark:text-slate-400">${conv(r.q10_eur_mwh, r.eur_sek)}</td>
+      <td class="px-3 py-1.5 text-right font-mono font-semibold text-slate-900 dark:text-white">${conv(r.pred_eur_mwh, r.eur_sek)}</td>
+      <td class="px-3 py-1.5 text-right font-mono text-slate-500 dark:text-slate-400">${conv(r.q90_eur_mwh, r.eur_sek)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function setPresetDays(days) {
+  const endStr = stockholmToday();
+  const end = new Date(`${endStr}T00:00:00Z`);
+  const start = new Date(end.getTime() - Math.max(0, days - 1) * 86400000);
+  setPresetRange(start.toISOString().slice(0, 10), endStr);
+}
+
+function stepHistory(dir) {
+  const s = document.getElementById('hist-start').value;
+  const e = document.getElementById('hist-end').value;
+  if (!s || !e || s > e) return;
+  const startMs = new Date(`${s}T00:00:00Z`).getTime();
+  const endMs = new Date(`${e}T00:00:00Z`).getTime();
+  const spanDays = Math.max(1, Math.round((endMs - startMs) / 86400000) + 1);
+  const deltaMs = dir * spanDays * 86400000;
+  let newStart = new Date(startMs + deltaMs);
+  let newEnd = new Date(endMs + deltaMs);
+
+  const todayStr = stockholmToday();
+  const todayMs = new Date(`${todayStr}T00:00:00Z`).getTime();
+  if (dir > 0 && newEnd.getTime() > todayMs) {
+    newEnd = new Date(todayMs);
+    newStart = new Date(todayMs - (spanDays - 1) * 86400000);
+  }
+  setPresetRange(newStart.toISOString().slice(0, 10), newEnd.toISOString().slice(0, 10));
+}
+
+function setPresetRange(startStr, endStr) {
+  document.getElementById('hist-start').value = startStr;
+  document.getElementById('hist-end').value = endStr;
+  loadHistory();
+}
+
+async function loadHistory() {
+  const s = document.getElementById('hist-start').value;
+  const e = document.getElementById('hist-end').value;
+  const h = document.getElementById('hist-horizon').value;
+  if (!s || !e || s > e) {
+    showError(t('errInvalidRange'));
+    return;
+  }
+  if (histAbort) histAbort.abort();
+  histAbort = new AbortController();
+
+  try {
+    let data;
+    if (isStaticMode) {
+      const res = await fetch(`./history_${h}.json`, { signal: histAbort.signal });
+      if (!res.ok) throw new Error(`History HTTP ${res.status}`);
+      const full = await res.json();
+      const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
+      const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
+      data = { ...full, start: s, end: e, rows: filtered };
+    } else {
+      const res = await fetch(`/api/history?start=${s}&end=${e}&horizon=${h}`, { signal: histAbort.signal });
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error || `History HTTP ${res.status}`);
+    }
+    historyData = data;
+    showError(null);
+    renderHistory();
+  } catch (err) {
+    if (err.name !== 'AbortError') showError(err.message);
+  }
+}
+
+function renderHistory() {
+  const rows = historyData?.rows || [];
+  const m = historyData?.metrics || {};
+  const bucket = historyData?.bucket || '1h';
+  document.getElementById('hist-subtitle').textContent =
+    bucket === '1h' ? t('histHourly') : t('histBucketed')(bucket);
+
+  const fmtOre = v => v === null || v === undefined ? '—' : (v * 100).toFixed(1);
+  const maeStr = `${fmtOre(m.mae_sek)} öre/kWh`;
+  const rmseStr = `${fmtOre(m.rmse_sek)} öre/kWh`;
+  const biasStr = `${fmtOre(m.bias_sek)} öre/kWh`;
+
+  const tips = t('tips');
+  document.getElementById('hist-metrics').innerHTML = [
+    [t('mMatched'), m.count ?? 0, tips.mMatched],
+    [t('mMae'), maeStr, tips.mMae],
+    [t('mRmse'), rmseStr, tips.mRmse],
+    [t('mBias'), biasStr, tips.mBias],
+    [t('mCov'), m.coverage_80 != null ? `${m.coverage_80}%` : '—', tips.mCov],
+  ].map(([k, v, tip]) => `<div title="${tip}" class="cursor-help bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-3 shadow-sm"><div class="text-xs text-slate-500 dark:text-slate-400 flex items-center justify-between"><span>${k}</span><span class="opacity-60">ⓘ</span></div><div class="text-lg font-semibold text-slate-900 dark:text-white mt-1">${v}</div></div>`).join('');
+
+  const labels = rows.map(r => r.timestamp_utc.slice(5, 16).replace('T', ' '));
+  const actSeries = rows.map(r => conv(r.actual_eur_mwh, r.eur_sek));
+  const predSeries = rows.map(r => conv(r.pred_eur_mwh, r.eur_sek));
+  const q10Series = rows.map(r => conv(r.q10_eur_mwh, r.eur_sek));
+  const q90Series = rows.map(r => conv(r.q90_eur_mwh, r.eur_sek));
+  const c = chartThemeColors();
+
+  if (!histChart) {
+    histChart = new Chart(document.getElementById('historyChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'q90', data: q90Series, borderColor: 'transparent', backgroundColor: 'rgba(249,115,22,0.14)', fill: '+1', pointRadius: 0, tension: 0, spanGaps: false },
+          { label: 'q10', data: q10Series, borderColor: 'transparent', fill: false, pointRadius: 0, tension: 0, spanGaps: false },
+          { label: `${t('chartActual')} (${unitLabel()})`, data: actSeries, borderColor: '#10b981', borderWidth: 2, pointRadius: 0, tension: 0 },
+          { label: `${t('chartHistPred')} (${unitLabel()})`, data: predSeries, borderColor: '#f97316', borderWidth: 1.8, pointRadius: 0, tension: 0, spanGaps: false },
+        ]
+      },
+      options: {
+        animation: false, normalized: true, responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: c.legend } } },
+        scales: {
+          x: { ticks: { color: c.tick, maxTicksLimit: 14 }, grid: { color: c.grid } },
+          y: { ticks: { color: c.tick, callback: v => `${v} öre` }, grid: { color: c.grid } }
+        }
+      }
+    });
+  } else {
+    histChart.data.labels = labels;
+    histChart.data.datasets[0].data = q90Series;
+    histChart.data.datasets[1].data = q10Series;
+    histChart.data.datasets[2].data = actSeries;
+    histChart.data.datasets[2].label = `${t('chartActual')} (${unitLabel()})`;
+    histChart.data.datasets[3].data = predSeries;
+    histChart.data.datasets[3].label = `${t('chartHistPred')} (${unitLabel()})`;
+    histChart.update('none');
+  }
+
+  document.getElementById('history-tbody').innerHTML = rows.slice(-500).reverse().map(r => {
+    const a = conv(r.actual_eur_mwh, r.eur_sek);
+    const p = conv(r.pred_eur_mwh, r.eur_sek);
+    const err = (r.actual_eur_mwh !== null && r.pred_eur_mwh !== null)
+      ? conv(r.pred_eur_mwh - r.actual_eur_mwh, r.eur_sek)
+      : '—';
+    const band = (r.q10_eur_mwh !== null) ? `${conv(r.q10_eur_mwh, r.eur_sek)} – ${conv(r.q90_eur_mwh, r.eur_sek)}` : '—';
+    return `<tr>
+      <td class="px-3 py-1.5 font-mono text-slate-700 dark:text-slate-300">${r.timestamp_utc.slice(0, 16).replace('T', ' ')}</td>
+      <td class="px-3 py-1.5 text-right font-mono text-emerald-700 dark:text-emerald-300">${a ?? '—'}</td>
+      <td class="px-3 py-1.5 text-right font-mono text-amber-700 dark:text-amber-300">${p ?? '—'}</td>
+      <td class="px-3 py-1.5 text-right font-mono text-slate-700 dark:text-slate-300">${err}</td>
+      <td class="px-3 py-1.5 text-right font-mono text-slate-500 dark:text-slate-400">${band}</td>
+      <td class="px-3 py-1.5 text-slate-500 dark:text-slate-400">${r.model_used ?? '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+applyTheme();
+applyTranslations();
+loadForecast();
+setPresetDays(30);
+</script>
+</body>
+</html>
