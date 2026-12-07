@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SE2 Electricity Price Forecast &amp; History</title>
+  <title>Sweden SE1–SE4 Electricity Price Forecast &amp; History</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = { darkMode: 'class' };
@@ -19,6 +19,12 @@
         <p id="t-subtitle" class="text-sm text-slate-500 dark:text-slate-400"></p>
       </div>
       <div class="flex flex-wrap items-center gap-2.5">
+        <div class="inline-flex rounded-lg bg-slate-200 dark:bg-slate-900 p-1 border border-slate-300 dark:border-slate-800">
+          <button id="btn-zone-SE1" onclick="setZone('SE1')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SE1</button>
+          <button id="btn-zone-SE2" onclick="setZone('SE2')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SE2</button>
+          <button id="btn-zone-SE3" onclick="setZone('SE3')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SE3</button>
+          <button id="btn-zone-SE4" onclick="setZone('SE4')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SE4</button>
+        </div>
         <div class="inline-flex rounded-lg bg-slate-200 dark:bg-slate-900 p-1 border border-slate-300 dark:border-slate-800">
           <button id="btn-lang-en" onclick="setLang('en')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">EN</button>
           <button id="btn-lang-sv" onclick="setLang('sv')" class="px-2.5 py-1.5 text-xs font-medium rounded-md">SV</button>
@@ -149,8 +155,8 @@
 <script>
 const I18N = {
   en: {
-    title: 'Sweden SE2 Electricity Price',
-    subtitle: 'Day-ahead & 7-day LightGBM Quantile Forecast + Historical Comparison',
+    title: (z) => `Sweden ${z} Electricity Price`,
+    subtitle: (z) => `Bidding Zone ${z} · Day-ahead & 7-day LightGBM Quantile Forecast + Historical Comparison`,
     refresh: 'Refresh Forecast',
     refreshing: 'Refreshing...',
     fcHeading: '7-Day Forecast',
@@ -193,7 +199,7 @@ const I18N = {
     themeDark: 'Dark',
     aboutBtn: 'ⓘ Model',
     costBtn: '💰 Build Cost',
-    aboutTitle: 'How the SE2 Price Model Works',
+    aboutTitle: (z) => `How the ${z} Price Model Works`,
     aboutLvlEli5: 'ELI5',
     aboutLvlMid: 'Overview',
     aboutLvlTech: 'Technical',
@@ -292,14 +298,14 @@ const I18N = {
       mBias: 'Mean Error (Predicted - Actual): positive = model over-predicted, negative = under-predicted',
       mCov: 'Share of hours where actual price fell inside the predicted q10–q90 band (target: ~80%)',
       thTs: 'Hour start in UTC',
-      thActual: 'Actual cleared Nord Pool SE2 spot price',
+      thActual: (z) => `Actual cleared Nord Pool ${z} spot price`,
       thError: 'Prediction error (Predicted q50 minus Actual)',
       thBand: 'Predicted 10th to 90th percentile uncertainty interval',
     },
   },
   sv: {
-    title: 'Elpris Sverige SE2',
-    subtitle: 'Dygns- & 7-dygnsprognos (LightGBM) + Historisk jämförelse',
+    title: (z) => `Elpris Sverige ${z}`,
+    subtitle: (z) => `Elområde ${z} · Dygns- & 7-dygnsprognos (LightGBM) + Historisk jämförelse`,
     refresh: 'Uppdatera prognos',
     refreshing: 'Uppdaterar...',
     fcHeading: '7-dygnsprognos',
@@ -342,7 +348,7 @@ const I18N = {
     themeDark: 'Mörkt',
     aboutBtn: 'ⓘ Om modellen',
     costBtn: '💰 Byggkostnad',
-    aboutTitle: 'Så fungerar SE2-prismodellen',
+    aboutTitle: (z) => `Så fungerar ${z}-prismodellen`,
     aboutLvlEli5: 'ELI5',
     aboutLvlMid: 'Översikt',
     aboutLvlTech: 'Teknisk',
@@ -441,24 +447,36 @@ const I18N = {
       mBias: 'Medelavvikelse (Prognos minus Utfall): plus = överskattat, minus = underskattat',
       mCov: 'Andel timmar där utfallet hamnade inom q10–q90-intervallet (mål: ca 80%)',
       thTs: 'Timmens starttid i UTC',
-      thActual: 'Faktiskt fastställt Nord Pool SE2-spotpris',
+      thActual: (z) => `Faktiskt fastställt Nord Pool ${z}-spotpris`,
       thError: 'Prognosfel (Prognos q50 minus Utfall)',
       thBand: 'Prognostiserat osäkerhetsintervall (10:e till 90:e percentilen)',
     },
   }
 };
 
+const VALID_ZONES = ['SE1', 'SE2', 'SE3', 'SE4'];
+function resolveInitialZone() {
+  const qp = new URLSearchParams(window.location.search).get('zone');
+  if (qp && VALID_ZONES.includes(qp.toUpperCase())) return qp.toUpperCase();
+  const saved = localStorage.getItem('se_zone');
+  if (saved && VALID_ZONES.includes(saved.toUpperCase())) return saved.toUpperCase();
+  return 'SE2';
+}
+let zone = resolveInitialZone();
 let fcRange = localStorage.getItem('se2_fc_range') || '1d';
 let aboutLevel = localStorage.getItem('se2_about_level') || 'eli5';
 let lang = localStorage.getItem('se2_lang') || ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
 let theme = localStorage.getItem('se2_theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 let forecastData = null;
 let historyData = null;
+let metricsData = null;
 let fcChart = null;
 let histChart = null;
+let fcAbort = null;
 let histAbort = null;
 
 function t(k) { return I18N[lang][k]; }
+function tz(k) { const v = I18N[lang][k]; return typeof v === 'function' ? v(zone) : v; }
 
 function chartThemeColors() {
   const isDark = theme === 'dark';
@@ -500,8 +518,9 @@ function toggleTheme() {
 
 function applyTranslations() {
   document.documentElement.lang = lang;
-  document.getElementById('t-title').textContent = t('title');
-  document.getElementById('t-subtitle').textContent = t('subtitle');
+  document.title = `${tz('title')} Forecast & History`;
+  document.getElementById('t-title').textContent = tz('title');
+  document.getElementById('t-subtitle').textContent = tz('subtitle');
   document.getElementById('btn-refresh').textContent = t('refresh');
   document.getElementById('t-fc-heading').textContent = fcRange === '1d' ? t('fcHeading1d') : t('fcHeading');
   document.getElementById('btn-fc-7d').textContent = t('fcBtn7d');
@@ -528,7 +547,7 @@ function applyTranslations() {
   document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
   document.getElementById('btn-about').textContent = t('aboutBtn');
   document.getElementById('btn-cost').textContent = t('costBtn');
-  document.getElementById('t-about-title').textContent = t('aboutTitle');
+  document.getElementById('t-about-title').textContent = tz('aboutTitle');
   document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
   document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
   document.getElementById('btn-about-tech').textContent = t('aboutLvlTech');
@@ -537,6 +556,10 @@ function applyTranslations() {
 
   const activeBtn = 'px-2.5 py-1.5 text-xs font-medium rounded-md bg-sky-600 text-white';
   const inactiveBtn = 'px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+  VALID_ZONES.forEach(z => {
+    const el = document.getElementById(`btn-zone-${z}`);
+    if (el) el.className = zone === z ? activeBtn : inactiveBtn;
+  });
   document.getElementById('btn-lang-en').className = lang === 'en' ? activeBtn : inactiveBtn;
   document.getElementById('btn-lang-sv').className = lang === 'sv' ? activeBtn : inactiveBtn;
 
@@ -560,7 +583,7 @@ function applyTranslations() {
   document.getElementById('hist-end').title = tips.histEnd;
   document.getElementById('hist-horizon').title = tips.histHorizon;
   document.getElementById('t-th-ts').title = tips.thTs;
-  document.getElementById('t-th-actual').title = tips.thActual;
+  document.getElementById('t-th-actual').title = typeof tips.thActual === 'function' ? tips.thActual(zone) : tips.thActual;
   document.getElementById('t-th-hist-pred').title = tips.thPred;
   document.getElementById('t-th-error').title = tips.thError;
   document.getElementById('t-th-band').title = tips.thBand;
@@ -568,7 +591,21 @@ function applyTranslations() {
 }
 
 function renderAboutBody() {
-  document.getElementById('about-body').innerHTML = t('aboutLevels')[aboutLevel] || t('aboutLevels').eli5;
+  let zoneBanner = '';
+  const zm = metricsData && metricsData[zone];
+  if (zm && zm.walk_forward_eval_2025_2026) {
+    const ev = zm.walk_forward_eval_2025_2026;
+    const corrs = (zm.corridors || []).join(' + ');
+    const lblZone = lang === 'sv' ? 'Aktivt elområde' : 'Active Zone';
+    const lblCorr = lang === 'sv' ? 'Kopplingskorridorer' : 'Coupling Corridors';
+    const lblCv = lang === 'sv' ? '8-faldig CV MAE (EUR/MWh)' : '8-Fold CV MAE (EUR/MWh)';
+    zoneBanner = `
+      <div class="rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/70 p-3 text-xs space-y-1">
+        <div><strong>${lblZone}: ${zone}</strong> · ${lblCorr}: <strong>${corrs}</strong></div>
+        <div>${lblCv}: D+1 <strong>${ev.d1?.ensemble_mae_eur_mwh ?? '—'}</strong> (naive ${ev.d1?.naive_mae_eur_mwh ?? '—'}) · D+2..3 <strong>${ev.d2_3?.ensemble_mae_eur_mwh ?? '—'}</strong> · D+4..9 <strong>${ev.d7?.ensemble_mae_eur_mwh ?? '—'}</strong></div>
+      </div>`;
+  }
+  document.getElementById('about-body').innerHTML = zoneBanner + (t('aboutLevels')[aboutLevel] || t('aboutLevels').eli5);
   const act = 'px-2.5 py-1 rounded-md font-medium bg-sky-600 text-white';
   const inact = 'px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
   document.getElementById('btn-about-eli5').className = aboutLevel === 'eli5' ? act : inact;
@@ -600,6 +637,19 @@ function setFcRange(r) {
   localStorage.setItem('se2_fc_range', r);
   applyTranslations();
   if (forecastData) renderForecast();
+}
+
+function setZone(z) {
+  if (!VALID_ZONES.includes(z) || z === zone) return;
+  zone = z;
+  localStorage.setItem('se_zone', z);
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('zone', z);
+    window.history.replaceState({}, '', url);
+  } catch (_) {}
+  applyTranslations();
+  Promise.all([loadForecast(), loadHistory()]);
 }
 
 function setLang(l) {
@@ -652,19 +702,34 @@ function unitLabel() { return 'öre/kWh'; }
 
 let isStaticMode = false;
 
-async function loadForecast() {
+async function loadMetrics() {
   try {
-    let res = await fetch('/api/forecast');
+    let res = await fetch('/api/metrics?zone=ALL');
+    if (!res.ok) res = await fetch('./data/metrics.json');
+    if (res.ok) {
+      metricsData = await res.json();
+      renderAboutBody();
+    }
+  } catch (_) {}
+}
+
+async function loadForecast() {
+  if (fcAbort) fcAbort.abort();
+  fcAbort = new AbortController();
+  const zLow = zone.toLowerCase();
+  try {
+    let res = await fetch(`/api/forecast?zone=${zone}`, { signal: fcAbort.signal });
     if (res.status === 404 || res.status === 0) {
       isStaticMode = true;
       document.getElementById('btn-refresh').classList.add('hidden');
-      res = await fetch('./forecast.json');
+      res = await fetch(`./data/${zLow}/forecast.json`, { signal: fcAbort.signal });
     }
     if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
     forecastData = await res.json();
     showError(null);
     renderForecast();
   } catch (err) {
+    if (err.name === 'AbortError') return;
     document.getElementById('fc-updated').textContent = t('errLoadFc');
     showError(err.message);
   }
@@ -829,17 +894,29 @@ async function loadHistory() {
 
   try {
     let data;
+    const zLow = zone.toLowerCase();
     if (isStaticMode) {
-      const res = await fetch(`./history_${h}.json`, { signal: histAbort.signal });
+      const res = await fetch(`./data/${zLow}/history_${h}.json`, { signal: histAbort.signal });
       if (!res.ok) throw new Error(`History HTTP ${res.status}`);
       const full = await res.json();
       const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
       const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
       data = { ...full, start: s, end: e, rows: filtered };
     } else {
-      const res = await fetch(`/api/history?start=${s}&end=${e}&horizon=${h}`, { signal: histAbort.signal });
-      data = await res.json();
-      if (!res.ok) throw new Error(data.error || `History HTTP ${res.status}`);
+      let res = await fetch(`/api/history?zone=${zone}&start=${s}&end=${e}&horizon=${h}`, { signal: histAbort.signal });
+      if (res.status === 404 || res.status === 0) {
+        isStaticMode = true;
+        document.getElementById('btn-refresh').classList.add('hidden');
+        res = await fetch(`./data/${zLow}/history_${h}.json`, { signal: histAbort.signal });
+        if (!res.ok) throw new Error(`History HTTP ${res.status}`);
+        const full = await res.json();
+        const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
+        const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
+        data = { ...full, start: s, end: e, rows: filtered };
+      } else {
+        data = await res.json();
+        if (!res.ok) throw new Error(data.error || `History HTTP ${res.status}`);
+      }
     }
     historyData = data;
     showError(null);
@@ -928,10 +1005,15 @@ function renderHistory() {
   }).join('');
 }
 
-applyTheme();
-applyTranslations();
-loadForecast();
-setPresetDays(30);
+(async function init() {
+  applyTheme();
+  applyTranslations();
+  loadMetrics();
+  await loadForecast();
+  setPresetDays(30);
+})();
 </script>
+<script data-goatcounter="https://ohsh6nah.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
