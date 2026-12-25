@@ -33,7 +33,7 @@
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-cpu-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~3 SEK</div>
+        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">&lt; 5 SEK</div>
         <div id="k-cpu-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
@@ -50,7 +50,7 @@
     </section>
 
     <footer class="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
-      <span>Updated: 2026-12-25 18:10 UTC</span>
+      <span>Updated: 2026-12-25</span>
       <span id="c-foot"></span>
     </footer>
   </div>
@@ -59,43 +59,43 @@
 const C_I18N = {
   en: {
     title: 'What It Cost to Build This',
-    subtitle: 'A quick summary of the AI, electricity, and hosting costs behind this forecast',
+    subtitle: 'A quick ballpark summary of the AI and electricity costs behind this forecast',
     back: '← Back to Forecast',
     themeLight: 'Light',
     themeDark: 'Dark',
     kAi: 'AI-Assisted Development (One-Time)',
-    kAiSub: '~$35–$75 USD equiv. (~850 AI turns)',
+    kAiSub: 'Coding, research & experimentation',
     kCpu: 'Model Training Electricity',
-    kCpuSub: '~2 kWh total · ~1 hour full SE1–SE4 retrain',
+    kCpuSub: 'A couple of kWh · ~1 hour total training',
     kRun: 'Running 24/7',
-    kRunSub: 'Zero AI fees · Free open data & GH Pages (+ domain)',
+    kRunSub: 'Zero AI fees · Free open data sources',
     sTitle: 'In Short',
     sItems: [
-      '<strong>AI did the heavy lifting (~400–800 SEK):</strong> Researching Nordic power markets, extending the pipeline to SE1–SE4, running 11+ A/B experiments, building the Rust server & UI, and setting up elprognos.xyz took ~850 AI turns. Prompt caching (~90% hit rate) saved over <strong>~3,000 SEK</strong> compared to uncached API rates.',
-      '<strong>Training on a home PC costs pocket change (~3 SEK total):</strong> Training and evaluating all 96 LightGBM models across SE1–SE4 and 11+ years of hourly data takes under 1 hour (~1 SEK per full run) on a home PC.',
-      '<strong>Almost free to run (~3 SEK/year in power):</strong> Once trained, the model runs 100% locally with <strong>zero AI API calls</strong>. All live data sources (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance) are free open data, and elprognos.xyz is hosted for free on GitHub Pages (only the optional domain registration fee applies).',
+      '<strong>AI did the heavy lifting (~400–800 SEK):</strong> Researching Nordic power markets, extending the pipeline to SE1–SE4, running experiments, and building the server &amp; UI with AI assistance. Prompt caching kept the cost to a fraction of uncached API rates.',
+      '<strong>Training on a home PC costs pocket change (&lt; 5 SEK):</strong> Training and evaluating the LightGBM models across SE1–SE4 on historical hourly data takes roughly an hour in total (~1 SEK per run) on an ordinary home PC.',
+      '<strong>Almost free to run (~3 SEK/year in power):</strong> Once trained, the model runs locally with <strong>zero AI API calls</strong>, using free open data sources (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance).',
     ],
-    foot: 'Estimates based on metered session tokens, standard API pricing, and SE2 electricity rates (~1–2 SEK/kWh incl. VAT).',
+    foot: 'Rough estimates based on API usage and typical Swedish household electricity rates.',
   },
   sv: {
     title: 'Vad det kostade att bygga modellen',
-    subtitle: 'En kort sammanfattning av AI-, el- och driftkostnaderna bakom prognosen',
+    subtitle: 'En ungefärlig sammanfattning av AI- och elkostnaderna bakom prognosen',
     back: '← Tillbaka till prognosen',
     themeLight: 'Ljust',
     themeDark: 'Mörkt',
     kAi: 'AI-utveckling (engångskostnad)',
-    kAiSub: 'ca $35–$75 USD (~850 AI-steg)',
+    kAiSub: 'Kodning, analys och experimenterande',
     kCpu: 'El för modellträning',
-    kCpuSub: 'ca 2 kWh totalt · ~1 timme full omträning',
+    kCpuSub: 'Ett par kWh · ~1 timme total träning',
     kRun: 'Löpande drift (24/7)',
-    kRunSub: '0 kr AI-kostnad · Öppna API:er & gratis GH Pages (+ domän)',
+    kRunSub: '0 kr AI-kostnad · Fria öppna datakällor',
     sTitle: 'Kort sammanfattat',
     sItems: [
-      '<strong>AI-utveckling (~400–800 SEK):</strong> All kod, utbyggnad till SE1–SE4, 11+ A/B-experiment, Rust-server, gränssnitt och domänuppsättning tog ~850 AI-steg. Prompt-cache (~90% träff) sparade över <strong>~3 000 SEK</strong> jämfört med ocachade API-priser.',
-      '<strong>Träning på hemmadatorn kostar några kronor (~3 SEK totalt):</strong> Att träna och utvärdera alla 96 LightGBM-modeller för SE1–SE4 på 11+ års timdata tar knappt 1 timme (~1 SEK per full körning) på en vanlig hemmadator.',
-      '<strong>Nästan gratis i drift (~3 SEK/år i el):</strong> Den färdiga modellen körs helt lokalt utan <strong>några AI-anrop</strong>. Alla datakällor (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance) är fria öppna data och elprognos.xyz driftas gratis på GitHub Pages (utöver eventuell domänavgift).',
+      '<strong>AI-utveckling (~400–800 SEK):</strong> All kod, utbyggnad till SE1–SE4, experiment, server och gränssnitt togs fram med AI-stöd. Prompt-cache höll nere kostnaden till en bråkdel av ordinarie API-priser.',
+      '<strong>Träning på hemmadatorn kostar några kronor (&lt; 5 SEK):</strong> Att träna och utvärdera LightGBM-modellerna för SE1–SE4 på historisk timdata tar ungefär en timme totalt (~1 SEK per körning) på en vanlig hemmadator.',
+      '<strong>Nästan gratis i drift (~3 SEK/år i el):</strong> Den färdiga modellen körs lokalt utan <strong>några AI-anrop</strong> och hämtar enbart fria öppna data (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance).',
     ],
-    foot: 'Uppskattning baserad på uppmätta tokens, standardpriser för AI-API:er och SE2-elpris (~1–2 SEK/kWh inkl. moms).',
+    foot: 'Grov uppskattning baserad på API-förbrukning och normalt svenskt elpris.',
   }
 };
 
