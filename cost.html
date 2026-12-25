@@ -50,9 +50,44 @@
     </section>
 
     <footer class="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
-      <span>Copyright &copy; 2026 Fredrik Tuomas · Updated: 2026-12-25</span>
+      <span>Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" id="c-contact-link" class="underline hover:text-sky-500"></button> · Updated: 2026-12-25</span>
       <span id="c-foot"></span>
     </footer>
+  </div>
+
+  <!-- Contact Modal -->
+  <div id="contact-modal" onclick="if (event.target === this) closeContactModal()" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full shadow-2xl p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 id="t-contact-title" class="text-lg font-bold text-slate-900 dark:text-white">Contact</h3>
+          <p id="t-contact-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button type="button" onclick="closeContactModal()" class="px-2.5 py-1 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">✕</button>
+      </div>
+      <form id="contact-form" onsubmit="submitContactForm(event)" class="space-y-3">
+        <input type="hidden" name="access_key" value="1b71a42e-5fc9-4795-ac0f-6cbac8364a90" />
+        <input type="hidden" name="subject" value="New message from elprognos.xyz" />
+        <input type="checkbox" name="botcheck" class="hidden" style="display:none" tabindex="-1" autocomplete="off" />
+        <div>
+          <label id="t-contact-name" for="contact-name" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"></label>
+          <input id="contact-name" type="text" name="name" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label id="t-contact-email" for="contact-email" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"></label>
+          <input id="contact-email" type="email" name="email" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+        <div>
+          <label id="t-contact-msg" for="contact-msg" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1"></label>
+          <textarea id="contact-msg" name="message" rows="4" required class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+        <div id="contact-status" class="hidden text-xs rounded-lg px-3 py-2"></div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="t-contact-cancel" onclick="closeContactModal()" class="px-3 py-2 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition"></button>
+          <button type="submit" id="t-contact-send" class="px-4 py-2 text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition disabled:opacity-50"></button>
+        </div>
+      </form>
+    </div>
   </div>
 
 <script>
@@ -119,6 +154,7 @@ function apply() {
   document.getElementById('s-title').textContent = t.sTitle;
   document.getElementById('s-list').innerHTML = t.sItems.map(x => `<li>${x}</li>`).join('');
   document.getElementById('c-foot').textContent = t.foot;
+  document.getElementById('c-contact-link').textContent = lang === 'sv' ? 'Kontakt' : 'Contact';
   const act = 'px-2.5 py-1.5 text-xs font-medium rounded-md bg-sky-600 text-white';
   const inact = 'px-2.5 py-1.5 text-xs font-medium rounded-md text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
   document.getElementById('btn-lang-en').className = lang === 'en' ? act : inact;
@@ -126,6 +162,55 @@ function apply() {
 }
 function setLang(l) { lang = l; localStorage.setItem('se2_lang', l); apply(); }
 function toggleTheme() { theme = theme === 'dark' ? 'light' : 'dark'; localStorage.setItem('se2_theme', theme); apply(); }
+function openContactModal() {
+  const isSv = lang === 'sv';
+  document.getElementById('t-contact-title').textContent = isSv ? 'Kontakt' : 'Contact';
+  document.getElementById('t-contact-sub').textContent = isSv ? 'Skicka ett meddelande angående elprognos.xyz' : 'Send a message regarding elprognos.xyz';
+  document.getElementById('t-contact-name').textContent = isSv ? 'Namn' : 'Name';
+  document.getElementById('t-contact-email').textContent = isSv ? 'Din e-post' : 'Your email';
+  document.getElementById('t-contact-msg').textContent = isSv ? 'Meddelande' : 'Message';
+  document.getElementById('t-contact-cancel').textContent = isSv ? 'Avbryt' : 'Cancel';
+  document.getElementById('t-contact-send').textContent = isSv ? 'Skicka' : 'Send';
+  const st = document.getElementById('contact-status');
+  st.className = 'hidden text-xs rounded-lg px-3 py-2';
+  st.textContent = '';
+  document.getElementById('contact-modal').classList.remove('hidden');
+}
+function closeContactModal() { document.getElementById('contact-modal').classList.add('hidden'); }
+async function submitContactForm(e) {
+  e.preventDefault();
+  const isSv = lang === 'sv';
+  const form = e.target;
+  const btn = document.getElementById('t-contact-send');
+  const st = document.getElementById('contact-status');
+  btn.disabled = true;
+  btn.textContent = isSv ? 'Skickar...' : 'Sending...';
+  st.className = 'hidden text-xs rounded-lg px-3 py-2';
+  try {
+    const data = Object.fromEntries(new FormData(form).entries());
+    data.botcheck = form.querySelector('input[name="botcheck"]').checked;
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const json = await res.json();
+    if (res.ok && json.success) {
+      st.className = 'text-xs rounded-lg px-3 py-2 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800';
+      st.textContent = isSv ? 'Tack! Ditt meddelande har skickats.' : 'Thank you! Your message has been sent.';
+      form.reset();
+    } else {
+      throw new Error(json.message || 'Submit failed');
+    }
+  } catch (err) {
+    st.className = 'text-xs rounded-lg px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800';
+    st.textContent = isSv ? 'Kunde inte skicka meddelandet. Försök igen senare.' : 'Could not send message. Please try again later.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = isSv ? 'Skicka' : 'Send';
+  }
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeContactModal(); });
 apply();
 </script>
 <script data-goatcounter="https://ohsh6nah.goatcounter.com/count"
