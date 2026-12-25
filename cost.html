@@ -188,7 +188,7 @@ async function submitContactForm(e) {
   st.className = 'hidden text-xs rounded-lg px-3 py-2';
   try {
     const data = Object.fromEntries(new FormData(form).entries());
-    data.botcheck = form.querySelector('input[name="botcheck"]').checked;
+    if (!form.querySelector('input[name="botcheck"]').checked) delete data.botcheck;
     const res = await fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
