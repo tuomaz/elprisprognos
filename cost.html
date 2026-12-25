@@ -28,17 +28,17 @@
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-ai-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~210–440 SEK</div>
+        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~390–830 SEK</div>
         <div id="k-ai-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-cpu-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">&lt; 1 SEK</div>
+        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~2–3 SEK</div>
         <div id="k-cpu-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-run-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1.5">~2 SEK / yr</div>
+        <div class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1.5">~3 SEK / yr</div>
         <div id="k-run-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
     </section>
@@ -50,7 +50,7 @@
     </section>
 
     <footer class="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
-      <span>Updated: 2026-12-01 20:38 UTC</span>
+      <span>Updated: 2026-12-25 18:08 UTC</span>
       <span id="c-foot"></span>
     </footer>
   </div>
@@ -64,16 +64,16 @@ const C_I18N = {
     themeLight: 'Light',
     themeDark: 'Dark',
     kAi: 'AI-Assisted Development (One-Time)',
-    kAiSub: '~$ 19–$40 USD equiv. (512 AI turns)',
+    kAiSub: '~$35–$75 USD equiv. (~850 AI turns)',
     kCpu: 'Model Training Electricity',
-    kCpuSub: '~0.27 kWh total · 7 min full retrain',
+    kCpuSub: '~1.8 kWh total · 38 min full SE1–SE4 CV',
     kRun: 'Running 24/7',
-    kRunSub: 'Zero AI fees · Free open data & hosting',
+    kRunSub: 'Zero AI fees · Free open data & GH Pages (+ domain)',
     sTitle: 'In Short',
     sItems: [
-      '<strong>AI did the heavy lifting (~210–440 SEK):</strong> Researching Nordic power market data, writing the data pipelines, training scripts, Rust web server, and UI took ~512 AI turns. Prompt caching (92% hit rate) saved roughly <strong>~1,760 SEK</strong> compared to uncached API rates.',
-      '<strong>Training on a home PC costs pocket change (~1.5 SEK):</strong> Training all 96 LightGBM models across SE1–SE4 and 11 years of hourly data takes ~40 minutes (8-fold CV) on a Ryzen 9 5950X (~0.18 SEK/zone for full CV, or ~3.2 minutes total for a weekly production refit).',
-      '<strong>Almost free to run (~2.48 SEK/year):</strong> Once trained, the model runs 100% locally with <strong>zero AI API calls</strong>. All live data sources (MET Norway, ENTSO-E, JAO, NVE) are free open data, and the public dashboard is hosted for free on GitHub Pages.',
+      '<strong>AI did the heavy lifting (~390–830 SEK):</strong> Researching Nordic power markets, extending the pipeline to SE1–SE4, running 11+ A/B experiments (residual load, TTF/CO2, asinh, asymmetric CQR/ACI, CatBoost/XGBoost), building the Rust server & UI, and setting up elprognos.xyz took ~850 AI turns. Prompt caching (~90%+ hit rate) saved over <strong>~3,000 SEK</strong> compared to uncached API rates.',
+      '<strong>Training on a home PC costs pocket change (~2–3 SEK total):</strong> Training and walk-forward evaluating all 96 LightGBM models across SE1–SE4 and 11+ years of hourly data takes ~38 minutes (~0.15 SEK/run) on a Ryzen 9 5950X, or ~3.2 minutes (~0.01 SEK) for a weekly production refit.',
+      '<strong>Almost free to run (~3 SEK/year in power):</strong> Once trained, the model runs 100% locally with <strong>zero AI API calls</strong>. All live data sources (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance) are free open data, and elprognos.xyz is hosted for free on GitHub Pages (only the optional domain registration fee applies).',
     ],
     foot: 'Estimates based on metered session tokens, standard API pricing, and SE2 electricity rates (~1.38 SEK/kWh incl. VAT).',
   },
@@ -84,16 +84,16 @@ const C_I18N = {
     themeLight: 'Ljust',
     themeDark: 'Mörkt',
     kAi: 'AI-utveckling (engångskostnad)',
-    kAiSub: 'ca $19–$40 USD (512 AI-steg)',
+    kAiSub: 'ca $35–$75 USD (~850 AI-steg)',
     kCpu: 'El för modellträning',
-    kCpuSub: 'ca 0.27 kWh totalt · 7 min omträning',
+    kCpuSub: 'ca 1.8 kWh totalt · 38 min full SE1–SE4 CV',
     kRun: 'Löpande drift (24/7)',
-    kRunSub: '0 kr AI-kostnad · Öppna API:er & gratis hosting',
+    kRunSub: '0 kr AI-kostnad · Öppna API:er & gratis GH Pages (+ domän)',
     sTitle: 'Kort sammanfattat',
     sItems: [
-      '<strong>AI-utveckling (~210–440 SEK):</strong> All kod, datainsamling, modellarkitektur, Rust-server och gränssnitt tog ~512 AI-steg. Prompt-cache (92% träff) sparade ungefär <strong>~1,760 SEK</strong> jämfört med ocachade API-priser.',
-      '<strong>Träning på hemmadatorn kostar ören (~1.5 SEK):</strong> Att träna och utvärdera alla 96 LightGBM-modeller för SE1–SE4 på 11 års timdata tar ~40 minuter (8-faldig CV) på en Ryzen 9 5950X (eller ~3.2 minuter totalt för en vanlig veckouppdatering).',
-      '<strong>Nästan gratis i drift (~2.48 SEK/år):</strong> Den färdiga modellen körs helt lokalt utan <strong>några AI-anrop</strong>. Alla datakällor (MET Norway, ENTSO-E, JAO, NVE) är fria öppna data och den publika sidan driftas gratis på GitHub Pages.',
+      '<strong>AI-utveckling (~390–830 SEK):</strong> All kod, utbyggnad till SE1–SE4, 11+ A/B-experiment (residuallast, TTF/CO2, asinh, asymmetrisk CQR/ACI, CatBoost/XGBoost), Rust-server, gränssnitt och domänuppsättning tog ~850 AI-steg. Prompt-cache (~90%+ träff) sparade över <strong>~3 000 SEK</strong> jämfört med ocachade API-priser.',
+      '<strong>Träning på hemmadatorn kostar några kronor (~2–3 SEK totalt):</strong> Att träna och utvärdera alla 96 LightGBM-modeller för SE1–SE4 på 11+ års timdata tar ~38 minuter (~0.15 SEK/körning) på en Ryzen 9 5950X, eller ~3.2 minuter (~0.01 SEK) för en vanlig veckouppdatering.',
+      '<strong>Nästan gratis i drift (~3 SEK/år i el):</strong> Den färdiga modellen körs helt lokalt utan <strong>några AI-anrop</strong>. Alla datakällor (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance) är fria öppna data och elprognos.xyz driftas gratis på GitHub Pages (utöver eventuell domänavgift).',
     ],
     foot: 'Uppskattning baserad på uppmätta tokens, standardpriser för AI-API:er och SE2-elpris (~1.38 SEK/kWh inkl. moms).',
   }
