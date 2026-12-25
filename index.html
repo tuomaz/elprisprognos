@@ -138,14 +138,7 @@
   <div id="about-modal" onclick="if (event.target === this) closeAboutModal()" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-3xl w-full max-h-[85vh] overflow-y-auto shadow-2xl p-6 space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 pb-3">
-        <div class="flex flex-wrap items-center gap-3">
-          <h3 id="t-about-title" class="text-lg font-bold text-slate-900 dark:text-white"></h3>
-          <div class="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-xs">
-            <button id="btn-about-eli5" onclick="setAboutLevel('eli5')" class="px-2.5 py-1 rounded-md font-medium"></button>
-            <button id="btn-about-mid" onclick="setAboutLevel('mid')" class="px-2.5 py-1 rounded-md font-medium"></button>
-            <button id="btn-about-tech" onclick="setAboutLevel('tech')" class="px-2.5 py-1 rounded-md font-medium"></button>
-          </div>
-        </div>
+        <h3 id="t-about-title" class="text-lg font-bold text-slate-900 dark:text-white"></h3>
         <button onclick="closeAboutModal()" class="px-2.5 py-1 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300">✕</button>
       </div>
       <div id="about-body" class="text-sm text-slate-700 dark:text-slate-300 space-y-4 leading-relaxed"></div>
@@ -235,64 +228,17 @@ const I18N = {
     aboutBtn: 'ⓘ Model',
     costBtn: '💰 Build Cost',
     aboutTitle: (z) => `How the ${z} Price Model Works`,
-    aboutLvlEli5: 'ELI5',
-    aboutLvlMid: 'Overview',
-    aboutLvlTech: 'Technical',
-    aboutLevels: {
-      eli5: `
-        <div class="space-y-3">
-          <p><strong>Imagine electricity in Northern Sweden (SE2) like water in a big bathtub with two drainpipes:</strong></p>
-          <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>What it learned from &amp; what it looks at:</strong> The model studied over <strong>103,900 hours</strong> (2015–2026) of past electricity prices, weather, grid limits, and power plant outages.</li>
-            <li><strong>Wind, Water &amp; Snow make it cheap:</strong> When it blows hard in Sundsvall, Östersund, Luleå, or Finland — or when mountain dams and winter snowpacks are full — there is plenty of cheap power and prices drop (sometimes below zero!).</li>
-            <li><strong>Two big export pipes pull prices up:</strong> Power flows south to Stockholm through <strong>Snitt 2</strong> (~7,300 MW) and northeast to Finland via the new <strong>Aurora Line</strong> (~2,000 MW since Nov 2025). Whenever either pipe isn't full, high southern or Finnish prices pull SE2 right up with them!</li>
-            <li><strong>Nuclear &amp; Grid maintenance:</strong> The model checks planned reactor outages in SE3 &amp; Finland plus Svenska kraftnät / JAO line limits.</li>
-            <li><strong>Why the forecast shows a shaded band:</strong> Uncertainty grows on windy or cold spike days, so the band automatically widens when spike risk is high and narrows on calm days.</li>
-          </ul>
-        </div>
-      `,
-      mid: `
-        <div class="space-y-3">
-          <p>The dashboard predicts hourly SE2 wholesale spot prices up to <strong>7+ days ahead</strong> using a Dual-Corridor LightGBM ensemble combining weather, hydro, JAO flow-based grid limits, and ENTSO-E outages.</p>
-          <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>Dual-Corridor Coupling:</strong> Models SE2 directly <em>and</em> via its two price-setting export boundaries: <code>SE3</code> across <strong>Snitt 2</strong> and <code>FI</code> across <strong>Aurora Line</strong> (<code>SE1&leftrightarrow;FI</code>, +800 MW since Nov 2025).</li>
-            <li><strong>Three specialized horizons:</strong> <code>D+1</code> uses 24h lags, pre-auction JAO RAMs &amp; TSO wind/load forecasts; <code>D+2..3</code> uses 48h/72h lags; <code>D+4..7+</code> uses 24h synoptic weather smoothing and week-lagged hydro/spreads.</li>
-            <li><strong>Adaptive Uncertainty (<code>q10–q90</code>):</strong> Locally-scaled Conformalized Quantile Regression (CQR) + MET Norway ensemble wind spread. Cleared Nord Pool prices appear directly as <code>actual_cleared</code>.</li>
-            <li><strong>Accuracy:</strong> Beats naive baselines by <strong>30%–38%</strong> across 2025–2026 walk-forward testing (<code>14.05 EUR/MWh</code> MAE on D+1; <code>17.31 EUR/MWh</code> on D+4..7).</li>
-          </ul>
-        </div>
-      `,
-      tech: `
-        <div class="space-y-4">
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">1. Dual-Corridor Ensemble &amp; Locally-Scaled CQR</h4>
-            <p>Each horizon blends <strong>8 LightGBM models</strong> (<code>q10</code>, <code>q50</code>, <code>q90</code>, direct <code>Huber</code>, southern <code>SE3 &minus; Snitt 2</code> coupling, and north-eastern <code>FI &minus; Aurora Line</code> coupling):</p>
-            <ul class="list-disc pl-5 mt-1 space-y-1">
-              <li><strong><code>lgbm_d1</code> (D+1):</strong> 123 features; uses <code>t-24h</code> lags, D+1 JAO pre-auction RAMs &amp; ENTSO-E wind/load forecasts.</li>
-              <li><strong><code>lgbm_d2_3</code> (D+2..D+3):</strong> 116 features; trained on both <code>48h</code> and pre-13:00 <code>72h</code> lag anchors.</li>
-              <li><strong><code>lgbm_d7</code> (D+4..D+9):</strong> 108 features; uses 24h centered synoptic weather smoothing &amp; <code>168h–504h</code> lags.</li>
-            </ul>
-            <p class="mt-2">Trained on <strong>103,944 hourly rows</strong> (2015–2026) with tiered regime weights: <strong>14&times;</strong> post-Aurora Line (<code>&ge; 2025-11-12</code>), <strong>6&times;</strong> pre-Aurora FBMC (<code>&ge; 2024-10-29</code>), and <strong>0.5&times;</strong> on 2022–2023 gas crisis outliers. Intervals use heteroscedastic locally-scaled CQR: <code>[q10 &minus; &tau;&middot;s, q90 + &tau;&middot;s]</code>.</p>
-          </div>
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">2. Model Inputs (Features)</h4>
-            <ul class="list-disc pl-5 space-y-1">
-              <li><strong>JAO Nordic FBMC &amp; Grid Outages (ENTSO-E A78):</strong> Pre-auction RAMs &amp; lagged shadow prices on <code>Snitt 2 (SE2&rightarrow;SE3)</code> and <code>Aurora Line (SE1&leftrightarrow;FI)</code>, plus planned corridor derates.</li>
-              <li><strong>ENTSO-E Prices, Wind/Load &amp; Nuclear (A44/A65/A69/A77/A80):</strong> <code>SE1</code>, <code>SE3</code>, <code>SE4</code>, <code>FI</code>, <code>NO3</code> &amp; <code>DE-LU</code> spreads, <code>SE1/SE2/FI</code> wind forecasts, and per-reactor deduplicated <code>SE3</code>/<code>FI</code> nuclear outages.</li>
-              <li><strong>6-Node Weather &amp; Hydrology:</strong> MET Norway 100m-scaled wind (terrain &alpha;=0.16–0.20), astronomical solar, NWP ensemble wind spread, 90d snowpack/snowmelt proxy, plus NVE &amp; ENTSO-E A72 reservoir anomalies.</li>
-            </ul>
-          </div>
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">3. Measured Accuracy (2025–2026 Walk-Forward CV, 16,776h)</h4>
-            <ul class="list-disc pl-5 space-y-1">
-              <li><strong>D+1:</strong> Ensemble MAE <code>14.05 EUR/MWh</code> (<strong>-30.4%</strong> vs. naive), RMSE <code>23.87 EUR/MWh</code></li>
-              <li><strong>D+2..3:</strong> Ensemble MAE <code>17.08 EUR/MWh</code> (<strong>-34.6%</strong> vs. naive), RMSE <code>28.92 EUR/MWh</code></li>
-              <li><strong>D+4..7:</strong> Ensemble MAE <code>17.31 EUR/MWh</code> (<strong>-37.7%</strong> vs. naive), RMSE <code>28.88 EUR/MWh</code></li>
-            </ul>
-          </div>
-        </div>
-      `
-    },
+    aboutHtml: `
+      <div class="space-y-3">
+        <p>This forecast estimates hourly electricity spot prices across Sweden (<strong>SE1–SE4</strong>) up to <strong>7+ days ahead</strong> using machine learning (LightGBM).</p>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li><strong>Trained on 11+ years of historical data:</strong> The model has learned patterns from over a decade of hourly electricity prices, weather and wind conditions, temperatures, hydro reservoirs and snowmelt, nuclear power production and outages, grid transfer limits, and European fuel/CO2 prices.</li>
+          <li><strong>Weather, hydro &amp; neighboring areas:</strong> Wind power in northern Sweden and Finland, water levels in Nordic reservoirs, and transmission capacity between bidding zones (and toward Germany, Denmark, and Finland) all shape how prices move.</li>
+          <li><strong>Uncertainty band:</strong> The shaded range around the forecast widens automatically when the weather is uncertain or spike risk is high, and narrows on calm, predictable days.</li>
+          <li><strong>Official prices:</strong> Once Nord Pool publishes the official day-ahead prices (around 13:00 CET for tomorrow), those exact values are shown directly instead of estimates.</li>
+        </ul>
+      </div>
+    `,
     errInvalidRange: 'Invalid history date range (start must be <= end)',
     errLoadFc: 'Failed to load forecast',
     locale: 'en-GB',
@@ -385,64 +331,17 @@ const I18N = {
     aboutBtn: 'ⓘ Om modellen',
     costBtn: '💰 Byggkostnad',
     aboutTitle: (z) => `Så fungerar ${z}-prismodellen`,
-    aboutLvlEli5: 'ELI5',
-    aboutLvlMid: 'Översikt',
-    aboutLvlTech: 'Teknisk',
-    aboutLevels: {
-      eli5: `
-        <div class="space-y-3">
-          <p><strong>Tänk dig elen i norra Sverige (SE2) som vatten i ett stort badkar med två avloppsrör:</strong></p>
-          <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>Vad den lärt sig av:</strong> Modellen har studerat över <strong>103 900 timmar</strong> (2015–2026) av elpriser, väder, nätgränser och kärnkraftsavbrott.</li>
-            <li><strong>Blåst, älvar &amp; snösmältning ger billig el:</strong> När det blåser ordentligt i norr eller Finland — eller när fjällmagasinen och vinterns snötäcke är välfyllda — sjunker priset (ibland under noll!).</li>
-            <li><strong>Två stora ledningar kan dra upp priset:</strong> Elen flödar söderut mot Stockholm via <strong>Snitt 2</strong> (~7 300 MW) och österut till Finland via nya <strong>Aurora Line</strong> (~2 000 MW sedan nov 2025). Så länge någon av ledningarna inte slår i taket smittar höga priser i SE3 eller Finland direkt av sig på SE2!</li>
-            <li><strong>Kärnkraft &amp; nätunderhåll:</strong> Modellen kollar planerade reaktorstopp i SE3 &amp; Finland samt Svenska kraftnäts / JAO:s överföringsgränser.</li>
-            <li><strong>Dynamiskt osäkerhetsband:</strong> Bandet breddas automatiskt vid hög risk för pristoppar eller osäkra vindfronter och smalnar av lugna dagar.</li>
-          </ul>
-        </div>
-      `,
-      mid: `
-        <div class="space-y-3">
-          <p>Sidan förutspår timpriset i SE2 upp till <strong>7+ dygn framåt</strong> med en tvåkorridors LightGBM-ensemble som väger samman väder, vattenmagasin, JAO:s flödesgränser och avbrottsdata.</p>
-          <ul class="list-disc pl-5 space-y-1.5">
-            <li><strong>Tvåkorridors priskoppling:</strong> Modellerar SE2 både direkt och via dess två prisstyrande exportgränser: <code>SE3</code> över <strong>Snitt 2</strong> samt <code>FI</code> över <strong>Aurora Line</strong> (<code>SE1&leftrightarrow;FI</code>, +800 MW sedan nov 2025).</li>
-            <li><strong>Tre tidshorisonter:</strong> <code>D+1</code> använder 24h-historik, JAO:s förhands-RAM &amp; TSO-vind/lastprognoser; <code>D+2..3</code> använder 48h/72h-historik; <code>D+4..7+</code> använder 24h synoptisk väderutjämning och veckotrender.</li>
-            <li><strong>Adaptivt osäkerhetsband (<code>q10–q90</code>):</strong> Lokalt skalad CQR + MET Norways vindensemble-spridning. Fastställda Nord Pool-priser visas direkt som <code>actual_cleared</code>.</li>
-            <li><strong>Träffsäkerhet:</strong> Slår naiva prognoser med <strong>30%–38%</strong> på 2025–2026 års data (<code>14,05 EUR/MWh</code> MAE på D+1; <code>17,31 EUR/MWh</code> på D+4..7).</li>
-          </ul>
-        </div>
-      `,
-      tech: `
-        <div class="space-y-4">
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">1. Tvåkorridors-ensemble &amp; lokalt skalad CQR</h4>
-            <p>Varje horisont kombinerar <strong>8 LightGBM-modeller</strong> (<code>q10</code>, <code>q50</code>, <code>q90</code>, direkt <code>Huber</code>, sydlig koppling <code>SE3 &minus; Snitt 2</code> samt nordöstlig koppling <code>FI &minus; Aurora Line</code>):</p>
-            <ul class="list-disc pl-5 mt-1 space-y-1">
-              <li><strong><code>lgbm_d1</code> (D+1):</strong> 123 variabler; <code>t-24h</code>-laggar, JAO D+1 RAM &amp; ENTSO-E vind-/lastprognoser.</li>
-              <li><strong><code>lgbm_d2_3</code> (D+2..D+3):</strong> 116 variabler; tränad för både <code>48h</code>- och <code>72h</code>-ankare (före kl. 13:00).</li>
-              <li><strong><code>lgbm_d7</code> (D+4..D+9):</strong> 108 variabler; 24h centrerad synoptisk väderutjämning &amp; <code>168h–504h</code>-laggar.</li>
-            </ul>
-            <p class="mt-2">Tränad på <strong>103 944 timmar</strong> (2015–2026) med regimvikter: <strong>14&times;</strong> efter Aurora Line (<code>&ge; 2025-11-12</code>), <strong>6&times;</strong> för FBMC före Aurora (<code>&ge; 2024-10-29</code>) och <strong>0,5&times;</strong> för krisåren 2022–2023. Osäkerhetsband via heteroskedastisk CQR: <code>[q10 &minus; &tau;&middot;s, q90 + &tau;&middot;s]</code>.</p>
-          </div>
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">2. Indata (Features)</h4>
-            <ul class="list-disc pl-5 space-y-1">
-              <li><strong>JAO Nordic FBMC &amp; Nätavbrott (ENTSO-E A78):</strong> Förhands-RAM &amp; skuggpriser för <code>Snitt 2 (SE2&rightarrow;SE3)</code> och <code>Aurora Line (SE1&leftrightarrow;FI)</code> samt planerade nätbegränsningar.</li>
-              <li><strong>ENTSO-E Priser, Vind/Last &amp; Kärnkraft (A44/A65/A69/A77/A80):</strong> Spreadar mot <code>SE1</code>, <code>SE3</code>, <code>SE4</code>, <code>FI</code>, <code>NO3</code> &amp; <code>DE-LU</code>, TSO-vindprognoser (<code>SE1/SE2/FI</code>) samt reaktordeduplicerade kärnkraftsavbrott i <code>SE3</code> &amp; <code>FI</code>.</li>
-              <li><strong>6 Vädernoder &amp; Hydrologi:</strong> MET Norway 100m-vind (terräng-&alpha;=0,16–0,20), solhöjd, NWP-vindspridning, 90d snömagasin/vårflodsproxy samt NVE &amp; ENTSO-E A72 vattenmagasin.</li>
-            </ul>
-          </div>
-          <div>
-            <h4 class="font-semibold text-slate-900 dark:text-white mb-1">3. Uppmätt precision (Walk-Forward CV 2025–2026, 16 776 h)</h4>
-            <ul class="list-disc pl-5 space-y-1">
-              <li><strong>D+1:</strong> Ensemble MAE <code>14,05 EUR/MWh</code> (<strong>-30,4%</strong> mot naiv), RMSE <code>23,87 EUR/MWh</code></li>
-              <li><strong>D+2..3:</strong> Ensemble MAE <code>17,08 EUR/MWh</code> (<strong>-34,6%</strong> mot naiv), RMSE <code>28,92 EUR/MWh</code></li>
-              <li><strong>D+4..7:</strong> Ensemble MAE <code>17,31 EUR/MWh</code> (<strong>-37,7%</strong> mot naiv), RMSE <code>28,88 EUR/MWh</code></li>
-            </ul>
-          </div>
-        </div>
-      `
-    },
+    aboutHtml: `
+      <div class="space-y-3">
+        <p>Den här tjänsten prognostiserar timpriset på el i Sverige (<strong>SE1–SE4</strong>) upp till <strong>7+ dygn framåt</strong> med hjälp av maskininlärning (LightGBM).</p>
+        <ul class="list-disc pl-5 space-y-1.5">
+          <li><strong>Tränad på över 11 års historisk data:</strong> Modellen har lärt sig samband från mer än ett decennium av timvisa elpriser, väder och vind, temperatur, vattenmagasin och snösmältning, kärnkraftens produktion och avbrott, överföringsbegränsningar i elnätet samt europeiska bränsle- och CO2-priser.</li>
+          <li><strong>Väder, vattenkraft &amp; grannområden:</strong> Vindkraft i norr och Finland, fyllnadsgrad i nordiska vattenmagasin samt ledningskapacitet mellan elområdena (och mot Tyskland, Danmark och Finland) styr hur priset rör sig.</li>
+          <li><strong>Osäkerhetsband:</strong> Det skuggade bandet runt prognosen breddas automatiskt när vädret är svårbedömt eller risken för pristoppar är hög, och smalnar av lugna dagar.</li>
+          <li><strong>Fastställda priser:</strong> Så fort Nord Pool publicerar morgondagens officiella spotpriser (cirka kl. 13:00) visas de exakta priserna direkt i grafen och tabellen.</li>
+        </ul>
+      </div>
+    `,
     errInvalidRange: 'Ogiltigt datumintervall (start måste vara <= slut)',
     errLoadFc: 'Kunde inte hämta prognos',
     locale: 'sv-SE',
@@ -501,7 +400,6 @@ function resolveInitialZone() {
 }
 let zone = resolveInitialZone();
 let fcRange = localStorage.getItem('se2_fc_range') || '1d';
-let aboutLevel = localStorage.getItem('se2_about_level') || 'eli5';
 let lang = localStorage.getItem('se2_lang') || ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
 let theme = localStorage.getItem('se2_theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 let forecastData = null;
@@ -529,10 +427,7 @@ function applyTheme() {
   document.getElementById('btn-theme').textContent = theme === 'dark' ? `☀ ${t('themeLight')}` : `🌙 ${t('themeDark')}`;
   document.getElementById('btn-about').textContent = t('aboutBtn');
   document.getElementById('btn-cost').textContent = t('costBtn');
-  document.getElementById('t-about-title').textContent = t('aboutTitle');
-  document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
-  document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
-  document.getElementById('btn-about-tech').textContent = t('aboutLvlTech');
+  document.getElementById('t-about-title').textContent = tz('aboutTitle');
   renderAboutBody();
   document.getElementById('t-footer').innerHTML = t('footerHtml');
   const c = chartThemeColors();
@@ -585,9 +480,6 @@ function applyTranslations() {
   document.getElementById('btn-about').textContent = t('aboutBtn');
   document.getElementById('btn-cost').textContent = t('costBtn');
   document.getElementById('t-about-title').textContent = tz('aboutTitle');
-  document.getElementById('btn-about-eli5').textContent = t('aboutLvlEli5');
-  document.getElementById('btn-about-mid').textContent = t('aboutLvlMid');
-  document.getElementById('btn-about-tech').textContent = t('aboutLvlTech');
   renderAboutBody();
   document.getElementById('t-footer').innerHTML = t('footerHtml');
 
@@ -642,18 +534,7 @@ function renderAboutBody() {
         <div>${lblCv}: D+1 <strong>${ev.d1?.ensemble_mae_eur_mwh ?? '—'}</strong> (naive ${ev.d1?.naive_mae_eur_mwh ?? '—'}) · D+2..3 <strong>${ev.d2_3?.ensemble_mae_eur_mwh ?? '—'}</strong> · D+4..9 <strong>${ev.d7?.ensemble_mae_eur_mwh ?? '—'}</strong></div>
       </div>`;
   }
-  document.getElementById('about-body').innerHTML = zoneBanner + (t('aboutLevels')[aboutLevel] || t('aboutLevels').eli5);
-  const act = 'px-2.5 py-1 rounded-md font-medium bg-sky-600 text-white';
-  const inact = 'px-2.5 py-1 rounded-md font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
-  document.getElementById('btn-about-eli5').className = aboutLevel === 'eli5' ? act : inact;
-  document.getElementById('btn-about-mid').className = aboutLevel === 'mid' ? act : inact;
-  document.getElementById('btn-about-tech').className = aboutLevel === 'tech' ? act : inact;
-}
-
-function setAboutLevel(lvl) {
-  aboutLevel = lvl;
-  localStorage.setItem('se2_about_level', lvl);
-  renderAboutBody();
+  document.getElementById('about-body').innerHTML = zoneBanner + t('aboutHtml');
 }
 
 function openAboutModal() {
