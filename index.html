@@ -90,7 +90,7 @@
           <button onclick="setPresetDays(7)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">7d</button>
           <button onclick="setPresetDays(30)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">30d</button>
           <button onclick="setPresetDays(90)" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">90d</button>
-          <button onclick="setPresetRange('2025-01-01', stockholmToday())" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">2025–2026</button>
+          <button id="btn-preset-all" onclick="setPresetRange('2025-01-01', stockholmToday())" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700">2025–2026</button>
           <button id="btn-hist-prev" onclick="stepHistory(-1)" title="Previous period" class="px-2.5 py-1.5 rounded bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold">‹</button>
           <input type="date" id="hist-start" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded px-2 py-1 text-slate-800 dark:text-slate-200" />
           <span id="t-to" class="text-slate-500"></span>
@@ -249,7 +249,8 @@ const I18N = {
       Weather forecasts by <a href="https://www.met.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>); reanalysis by <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline hover:text-sky-500">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>).
       Hydro reservoirs by <a href="https://www.nve.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NVE</a> (<a href="https://data.norge.no/nlod/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NLOD</a>).
       EUR/SEK via <a href="https://www.frankfurter.app/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ECB / Frankfurter</a>.
-      <div class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" class="underline hover:text-sky-500">Contact</button></div>
+      <div class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60"><strong>Disclaimer:</strong> This is a statistical model and its forecasts may be wrong. Do not base critical or financial decisions solely on these numbers.</div>
+      <div class="mt-1.5">Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" class="underline hover:text-sky-500">Contact</button></div>
     `,
     tips: {
       eur: 'Show wholesale spot prices in EUR per MWh (Nord Pool clearing currency)',
@@ -352,7 +353,8 @@ const I18N = {
       Väderprognoser från <a href="https://www.met.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">MET Norway</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>); reanalys från <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline hover:text-sky-500">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" class="underline hover:text-sky-500">CC BY 4.0</a>).
       Vattenmagasin från <a href="https://www.nve.no/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NVE</a> (<a href="https://data.norge.no/nlod/" target="_blank" rel="noopener" class="underline hover:text-sky-500">NLOD</a>).
       EUR/SEK via <a href="https://www.frankfurter.app/" target="_blank" rel="noopener" class="underline hover:text-sky-500">ECB / Frankfurter</a>.
-      <div class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60">Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" class="underline hover:text-sky-500">Kontakt</button></div>
+      <div class="mt-2 pt-2 border-t border-slate-200/60 dark:border-slate-800/60"><strong>Ansvarsfriskrivning:</strong> Detta är en statistisk modell — prognoserna kan slå fel. Basera inga avgörande eller ekonomiska beslut enbart på dessa siffror.</div>
+      <div class="mt-1.5">Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" class="underline hover:text-sky-500">Kontakt</button></div>
     `,
     tips: {
       eur: 'Visa spotpris i EUR per MWh (Nord Pools handelsvaluta)',
@@ -401,7 +403,8 @@ function resolveInitialZone() {
 }
 let zone = resolveInitialZone();
 let fcRange = localStorage.getItem('se2_fc_range') || '1d';
-let lang = localStorage.getItem('se2_lang') || ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
+const _savedLang = localStorage.getItem('se2_lang');
+let lang = (_savedLang === 'en' || _savedLang === 'sv') ? _savedLang : ((navigator.language || '').toLowerCase().startsWith('sv') ? 'sv' : 'en');
 let theme = localStorage.getItem('se2_theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
 let forecastData = null;
 let historyData = null;
@@ -638,9 +641,10 @@ async function loadForecast() {
   const zLow = zone.toLowerCase();
   try {
     let res = await fetch(`/api/forecast?zone=${zone}`, { signal: fcAbort.signal });
-    if (res.status === 404 || res.status === 0) {
+    if (res.status === 404) {
       isStaticMode = true;
       document.getElementById('btn-refresh').classList.add('hidden');
+      document.getElementById('btn-preset-all').classList.add('hidden');
       res = await fetch(`./data/${zLow}/forecast.json`, { signal: fcAbort.signal });
     }
     if (!res.ok) throw new Error(`Forecast HTTP ${res.status}`);
@@ -800,6 +804,40 @@ function setPresetRange(startStr, endStr) {
   loadHistory();
 }
 
+function computeStaticMetrics(rows) {
+  let n = 0, sumAbs = 0, sumSq = 0, sumErr = 0, covN = 0, covHit = 0, sumAbsSek = 0, sekN = 0;
+  for (const r of rows) {
+    if (r.actual_eur_mwh == null || r.pred_eur_mwh == null) continue;
+    const err = r.pred_eur_mwh - r.actual_eur_mwh;
+    n += 1;
+    sumAbs += Math.abs(err);
+    sumSq += err * err;
+    sumErr += err;
+    if (r.q10_eur_mwh != null && r.q90_eur_mwh != null) {
+      covN += 1;
+      if (r.actual_eur_mwh >= r.q10_eur_mwh && r.actual_eur_mwh <= r.q90_eur_mwh) covHit += 1;
+    }
+    if (r.eur_sek != null) {
+      sekN += 1;
+      sumAbsSek += Math.abs(err) * r.eur_sek / 1000.0;
+    }
+  }
+  return {
+    count: n,
+    mae: n ? Math.round((sumAbs / n) * 100) / 100 : null,
+    rmse: n ? Math.round(Math.sqrt(sumSq / n) * 100) / 100 : null,
+    bias: n ? Math.round((sumErr / n) * 100) / 100 : null,
+    cov80: covN ? Math.round((covHit / covN) * 1000) / 10 : null,
+    mae_sek_per_kwh: sekN ? Math.round((sumAbsSek / sekN) * 10000) / 10000 : null,
+  };
+}
+
+function buildStaticHistoryPayload(full, s, e) {
+  const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
+  const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
+  return { ...full, start: s, end: e, rows: filtered, metrics: computeStaticMetrics(filtered) };
+}
+
 async function loadHistory() {
   const s = document.getElementById('hist-start').value;
   const e = document.getElementById('hist-end').value;
@@ -817,21 +855,16 @@ async function loadHistory() {
     if (isStaticMode) {
       const res = await fetch(`./data/${zLow}/history_${h}.json`, { signal: histAbort.signal });
       if (!res.ok) throw new Error(`History HTTP ${res.status}`);
-      const full = await res.json();
-      const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
-      const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
-      data = { ...full, start: s, end: e, rows: filtered };
+      data = buildStaticHistoryPayload(await res.json(), s, e);
     } else {
       let res = await fetch(`/api/history?zone=${zone}&start=${s}&end=${e}&horizon=${h}`, { signal: histAbort.signal });
-      if (res.status === 404 || res.status === 0) {
+      if (res.status === 404) {
         isStaticMode = true;
         document.getElementById('btn-refresh').classList.add('hidden');
+        document.getElementById('btn-preset-all').classList.add('hidden');
         res = await fetch(`./data/${zLow}/history_${h}.json`, { signal: histAbort.signal });
         if (!res.ok) throw new Error(`History HTTP ${res.status}`);
-        const full = await res.json();
-        const sUtc = `${s}T00:00:00Z`, eUtc = `${e}T23:59:59Z`;
-        const filtered = (full.rows || []).filter(r => r.timestamp_utc >= sUtc && r.timestamp_utc <= eUtc);
-        data = { ...full, start: s, end: e, rows: filtered };
+        data = buildStaticHistoryPayload(await res.json(), s, e);
       } else {
         data = await res.json();
         if (!res.ok) throw new Error(data.error || `History HTTP ${res.status}`);
@@ -990,6 +1023,6 @@ document.addEventListener('keydown', (e) => {
 })();
 </script>
 <script data-goatcounter="https://ohsh6nah.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+        async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>
