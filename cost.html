@@ -35,12 +35,12 @@
     <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-ai-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~400–800 SEK</div>
+        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">~500–1 000 SEK</div>
         <div id="k-ai-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
         <div id="k-cpu-lbl" class="text-xs font-medium text-slate-500 dark:text-slate-400"></div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">&lt; 5 SEK</div>
+        <div class="text-2xl font-bold text-slate-900 dark:text-white mt-1.5">&lt; 10 SEK</div>
         <div id="k-cpu-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1.5"></div>
       </div>
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-sm">
@@ -57,7 +57,7 @@
     </section>
 
     <footer class="pt-4 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap justify-between gap-2">
-      <span>Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" id="c-contact-link" class="underline hover:text-sky-500"></button> · Updated: 2026-12-25</span>
+      <span>Copyright &copy; 2026 Fredrik Tuomas · <button type="button" onclick="openContactModal()" id="c-contact-link" class="underline hover:text-sky-500"></button> · Updated: 2026-12-26</span>
       <span id="c-foot"></span>
     </footer>
   </div>
@@ -108,13 +108,13 @@ const C_I18N = {
     kAi: 'AI-Assisted Development (One-Time)',
     kAiSub: 'Coding, research & experimentation',
     kCpu: 'Model Training Electricity',
-    kCpuSub: 'A couple of kWh · ~1 hour total training',
+    kCpuSub: 'A few kWh · ~1–2 hours total training',
     kRun: 'Running 24/7',
     kRunSub: 'Zero AI fees · Free open data sources',
     sTitle: 'In Short',
     sItems: [
-      '<strong>AI did the heavy lifting (~400–800 SEK):</strong> Researching Nordic power markets, extending the pipeline to SE1–SE4, running experiments, and building the server &amp; UI with AI assistance. Prompt caching kept the cost to a fraction of uncached API rates.',
-      '<strong>Training on a home PC costs pocket change (&lt; 5 SEK):</strong> Training and evaluating the LightGBM models across SE1–SE4 on historical hourly data takes roughly an hour in total (~1 SEK per run) on an ordinary home PC.',
+      '<strong>AI did the heavy lifting (~500–1 000 SEK):</strong> Researching Nordic power markets, extending the pipeline to SE1–SE4, running experiments, auditing security, and building the server &amp; UI with AI assistance. Prompt caching kept the cost to a fraction of uncached API rates.',
+      '<strong>Training on a home PC costs pocket change (&lt; 10 SEK):</strong> Training and evaluating the LightGBM models across SE1–SE4 on historical hourly data takes roughly an hour or two in total (~1 SEK per run) on an ordinary home PC.',
       '<strong>Almost free to run (~3 SEK/year in power):</strong> Once trained, the model runs locally with <strong>zero AI API calls</strong>, using free open data sources (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance).',
     ],
     foot: 'Rough estimates based on API usage and typical Swedish household electricity rates.',
@@ -128,13 +128,13 @@ const C_I18N = {
     kAi: 'AI-utveckling (engångskostnad)',
     kAiSub: 'Kodning, analys och experimenterande',
     kCpu: 'El för modellträning',
-    kCpuSub: 'Ett par kWh · ~1 timme total träning',
+    kCpuSub: 'Några kWh · ~1–2 timmar total träning',
     kRun: 'Löpande drift (24/7)',
     kRunSub: '0 kr AI-kostnad · Fria öppna datakällor',
     sTitle: 'Kort sammanfattat',
     sItems: [
-      '<strong>AI-utveckling (~400–800 SEK):</strong> All kod, utbyggnad till SE1–SE4, experiment, server och gränssnitt togs fram med AI-stöd. Prompt-cache höll nere kostnaden till en bråkdel av ordinarie API-priser.',
-      '<strong>Träning på hemmadatorn kostar några kronor (&lt; 5 SEK):</strong> Att träna och utvärdera LightGBM-modellerna för SE1–SE4 på historisk timdata tar ungefär en timme totalt (~1 SEK per körning) på en vanlig hemmadator.',
+      '<strong>AI-utveckling (~500–1 000 SEK):</strong> All kod, utbyggnad till SE1–SE4, experiment, säkerhetsgranskning, server och gränssnitt togs fram med AI-stöd. Prompt-cache höll nere kostnaden till en bråkdel av ordinarie API-priser.',
+      '<strong>Träning på hemmadatorn kostar några kronor (&lt; 10 SEK):</strong> Att träna och utvärdera LightGBM-modellerna för SE1–SE4 på historisk timdata tar ungefär en till två timmar totalt (~1 SEK per körning) på en vanlig hemmadator.',
       '<strong>Nästan gratis i drift (~3 SEK/år i el):</strong> Den färdiga modellen körs lokalt utan <strong>några AI-anrop</strong> och hämtar enbart fria öppna data (MET Norway, ENTSO-E, JAO, NVE, Yahoo Finance).',
     ],
     foot: 'Grov uppskattning baserad på API-förbrukning och normalt svenskt elpris.',
